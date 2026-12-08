@@ -2,6 +2,8 @@
 import { ArrowDown, ArrowRight, ArrowUpRight, Menu, X, Play, MapPin, Instagram, Facebook, Youtube, ChevronDown, Search, UserRound, ChevronLeft, ChevronRight } from 'lucide-react';
 import SecondaryPage from './SecondaryPage.jsx';
 import MemberPortal from './member/MemberPortal.jsx';
+import TrainerPortal from './trainer/TrainerPortal.jsx';
+import BranchAdminPortal from './admin/BranchAdminPortal.jsx';
 
 const photo = (id, width = 1200) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${width}&q=85`;
 const homeSlides = [
@@ -49,6 +51,8 @@ function Brand({ light = false }) {
 
 function App() {
   const path = window.location.pathname;
+  if (path === '/admin' || path.startsWith('/admin/')) return <BranchAdminPortal />;
+  if (path === '/trainer' || path.startsWith('/trainer/')) return <TrainerPortal />;
   if (path === '/login' || path === '/member' || path.startsWith('/member/')) return <MemberPortal />;
   const [menuOpen, setMenuOpen] = useState(false);
   const [play, setPlay] = useState(false);

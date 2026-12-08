@@ -1,0 +1,266 @@
+openapi: 3.1.0
+info:
+  title: Rightweigh Branch Admin API (implemented slice)
+  version: 0.1.0
+  description: >-
+    Shared Laravel API endpoints currently used by the local Branch Admin portal.
+    All branch-scoped requests require an authenticated session and X-Branch-ID
+    for a branch assigned to that account. This file is not a complete OpenAPI
+    implementation for the unattached master SOW.
+servers:
+  - url: http://localhost:8000/api/v1/admin
+security:
+  - sessionCookie: []
+paths:
+  /auth/login:
+    post:
+      security: []
+      summary: Sign in to a provisioned Branch Admin account
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [login, password]
+              properties:
+                login: { type: string, maxLength: 190 }
+                password: { type: string, format: password }
+      responses:
+        '200': { description: Authenticated Branch Admin identity }
+        '422': { description: Credentials are invalid }
+        '429': { description: Rate limit reached }
+  /auth/logout:
+    post:
+      summary: End the current web session
+      responses:
+        '204': { description: Session ended }
+        '401': { description: Authentication required }
+  /me:
+    get:
+      summary: Get current identity and authorized branches
+      responses:
+        '200': { description: Identity and branch grants }
+        '401': { description: Authentication required }
+  /dashboard:
+    get:
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      summary: Read branch dashboard counts and recent records
+      responses:
+        '200': { description: Branch-scoped dashboard data }
+        '403': { description: Branch access denied }
+  /leads:
+    get:
+      parameters:
+        - { $ref: '#/components/parameters/BranchId' }
+        - { name: q, in: query, schema: { type: string } }
+        - { name: stage, in: query, schema: { type: string } }
+      summary: List branch leads
+      responses:
+        '200': { description: Paginated lead records }
+    post:
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      summary: Create a lead with duplicate detection and audit activity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, source]
+              properties:
+                name: { type: string, maxLength: 120 }
+                email: { type: [string, 'null'], format: email }
+                phone: { type: [string, 'null'], maxLength: 24 }
+                source: { type: string, enum: [walk_in, website, referral, phone, social, other] }
+                notes: { type: [string, 'null'] }
+                follow_up_at: { type: [string, 'null'], format: date-time }
+      responses:
+        '201': { description: Lead created }
+        '409': { description: Matching open lead already exists }
+        '422': { description: Validation failed }
+  /leads/{id}:
+    patch:
+      parameters:
+        - { $ref: '#/components/parameters/BranchId' }
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      summary: Update lead stage or details and append activity history
+      responses:
+        '200': { description: Updated lead }
+        '404': { description: Lead is not in the selected branch }
+        '422': { description: Validation failed }
+  /leads/{id}/activities:
+    get:
+      parameters:
+        - { $ref: '#/components/parameters/BranchId' }
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      summary: Read lead activity history
+      responses:
+        '200': { description: Activity history }
+        '404': { description: Lead is not in the selected branch }
+  /trials:
+    get:
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      summary: List trial bookings
+      responses: { '200': { description: Paginated trial bookings } }
+    post:
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      summary: Book a trial visit
+      responses: { '201': { description: Trial booking created } }
+  /members:
+    get:
+      parameters:
+        - { $ref: '#/components/parameters/BranchId' }
+        - { name: q, in: query, schema: { type: string } }
+      summary: Search the branch member directory
+      responses: { '200': { description: Paginated member basics } }
+  /plans:
+    get:
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      summary: List visible membership plans
+      responses: { '200': { description: Shared and branch plans } }
+    post:
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      summary: Create a branch membership plan
+      responses: { '201': { description: Branch plan created } }
+  /tasks:
+    get:
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      summary: List branch follow-up tasks
+      responses: { '200': { description: Paginated tasks } }
+    post:
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      summary: Create a follow-up task
+      responses: { '201': { description: Task created } }
+  /tasks/{id}:
+    patch:
+      parameters:
+        - { $ref: '#/components/parameters/BranchId' }
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      summary: Complete or reopen a task
+      responses: { '200': { description: Task updated } }
+  /attendance:
+    get:
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      summary: List today's branch check-ins
+      responses: { '200': { description: Paginated attendance records } }
+  /attendance/check-in:
+    post:
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      summary: Record an authorized manual attendance override
+      responses:
+        '201': { description: Check-in recorded and audited }
+        '422': { description: Active membership required or validation failed }
+  /trainers:
+    get:
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      summary: List coaches authorized for this branch
+      responses: { '200': { description: Branch coach directory } }
+  /trainer-assignments:
+    get:
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      summary: List branch trainer/member assignments
+      responses: { '200': { description: Assignment records shared with Trainer Portal } }
+    post:
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      summary: Assign a branch trainer to a branch member
+      responses:
+        '201': { description: Assignment created and visible in Trainer Portal }
+        '404': { description: Trainer or member is outside the selected branch }
+        '409': { description: This pair is already assigned }
+  /trainer-assignments/{id}:
+    patch:
+      parameters:
+        - { $ref: '#/components/parameters/BranchId' }
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      summary: Revoke a trainer/member assignment
+      responses: { '200': { description: Assignment revoked; trainer access removed } }
+  /products:
+    get:
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      summary: List branch products and derived stock balances
+      responses: { '200': { description: Paginated products } }
+    post:
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      summary: Create branch product
+      responses: { '201': { description: Product created } }
+  /stock-movements:
+    post:
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      summary: Append stock receipt or adjustment
+      responses:
+        '201': { description: Stock movement recorded }
+        '422': { description: Movement would create negative stock }
+  /expenses:
+    get:
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      summary: List branch expense submissions
+      responses: { '200': { description: Paginated submissions } }
+    post:
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      summary: Submit a branch expense
+      responses: { '201': { description: Expense submitted, not paid or approved } }
+  /equipment:
+    get:
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      summary: List branch equipment
+      responses: { '200': { description: Paginated assets } }
+    post:
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      summary: Register equipment asset
+      responses: { '201': { description: Equipment registered } }
+  /maintenance:
+    get:
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      summary: List maintenance tickets
+      responses: { '200': { description: Paginated maintenance records } }
+    post:
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      summary: Open maintenance ticket
+      responses: { '201': { description: Maintenance ticket created } }
+  /announcements:
+    get:
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      summary: List branch announcements
+      responses: { '200': { description: Paginated announcements } }
+    post:
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      summary: Publish branch announcement record
+      responses: { '201': { description: Announcement created } }
+  /support:
+    get:
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      summary: List support tickets
+      responses: { '200': { description: Paginated branch tickets } }
+    post:
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      summary: Open branch support ticket
+      responses: { '201': { description: Ticket created } }
+  /audit-logs:
+    get:
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      summary: Read-only branch audit history
+      responses: { '200': { description: Paginated audit records } }
+  /reports/attendance:
+    get:
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      summary: Aggregate visits and unique members by day
+      responses: { '200': { description: Branch attendance aggregates } }
+  /reports/finance:
+    get:
+      parameters: [{ $ref: '#/components/parameters/BranchId' }]
+      summary: Aggregate approved and submitted expenses
+      responses: { '200': { description: Expense totals; revenue deliberately excluded } }
+components:
+  parameters:
+    BranchId:
+      name: X-Branch-ID
+      in: header
+      required: true
+      schema: { type: integer }
+      description: Must identify a branch actively assigned to the signed-in Branch Admin.
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: laravel_session
