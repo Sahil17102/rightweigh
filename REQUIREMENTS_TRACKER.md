@@ -55,6 +55,25 @@ The referenced 20-page `Gym_Fitness_Management_Master_SOW.pdf` was not present i
 
 Admin feature and API details are documented in `docs/branch-admin-erd.md`, `docs/branch-admin-permissions.md`, `docs/branch-admin-security-checklist.md`, and `docs/openapi-branch-admin.yaml`. The OpenAPI file is deliberately scoped to the implemented slice.
 
+## Super Admin Control Center (scope from the pasted prompt only)
+
+The referenced 20-page `Gym_Fitness_Management_Master_SOW.pdf` is not present in the repository or provided attachments. The entries below trace only the pasted Super Admin prompt; no claim is made about the missing PDF. This is a verified foundation, not completion of its full 72-section scope.
+
+| Prompt scope | Implemented slice | API / files | Verification | Status |
+|---|---|---|---|---|
+| Shared identity and protected sign-in | Active Super Admin password check followed by hashed, expiring, attempt-limited email OTP; local/test-only code visibility; role gate; logout; active-account middleware also blocks suspended member, trainer, and branch-admin accounts. | `/api/v1/super-admin/auth/*`, `EnsureActiveAccount`, `User` | `SuperAdminApiTest`; local login UI | Tested; forgot/reset, MFA enrollment, sessions and recovery remain outstanding |
+| Local bootstrap | Seeder creates Super Admin only under `APP_ENV=local`, configurable via `SUPER_ADMIN_EMAIL` and `SUPER_ADMIN_PASSWORD`. | `config/super-admin.php`, `DatabaseSeeder.php` | Seeder ran against existing SQLite without reset | Tested locally; production provisioning remains outstanding |
+| Organization dashboard | Counts and current occupancy use shared branches, membership, trainer, attendance, CRM and support tables; revenue and approvals are unavailable without verified ledgers/workflows. | `GET /api/v1/super-admin/dashboard` | Feature tests; build | Tested for available metrics; other analytics remain outstanding |
+| Organization profile | Persisted profile fields and audit record on save. | `GET/PATCH /organization`, `organization_profiles` | Feature test | Tested; logo propagation, version history and publishing remain outstanding |
+| Branch operations | List/create/edit/activate/deactivate; impact counts and explicit reason/confirmation before deactivation; historical rows preserved. Additional contact, capacity, hours, holiday and settings columns are additive. | `/branches`, `/branches/{id}`, `/status`, migration | Feature tests cover create, status impact, history preservation and audit | Tested; archive/closure, assignment changes, membership rules and branch tabs remain outstanding |
+| Branch Admin provisioning | Create scoped Branch Admin with one explicit manager/reception/finance permission set and branch ID. | `/admins`, `branch_admin_accesses` | Feature test verifies scoped permissions | Tested for provided templates; invites, MFA and assignment history remain outstanding |
+| User directory and suspension | Search/filter/paginated list; activate/suspend with reason; suspension revokes Sanctum tokens and database sessions; last active Super Admin protection. | `/users`, `/users/{id}/status` | Feature test verifies revocation and denied access | Tested; multi-role identity, duplicate resolution and session UI remain outstanding |
+| Audit and health | Append-only Super Admin action history with search; database/API checks; integrations reported configured/unverified or not configured without returning secrets. | `/audit-logs`, `/system-health` | Feature tests; build | Tested; queue/backup observability and alert delivery remain outstanding |
+| Portal UI | Responsive dashboard, branch comparison, branch/admin/user/profile/audit/health pages, unavailable-approvals notice, light/dark theme, local OTP form. | `src/super-admin/`, `src/App.jsx` | Vite production build; local browser route review | Implemented for API-backed slice |
+| Remaining prompt sections | Membership lifecycle/approvals, finance/payments/refunds/tax, CRM, trainer/staff/payroll, scheduling/PT/classes, fitness/nutrition masters, POS/inventory, equipment, AI, communication, integrations, reports/exports, privacy/support, configurable roles, backups, Flutter and end-to-end workflows. | Not complete in Super Admin | Not covered by this slice | Not implemented / dependencies and client decisions required |
+
+The implemented routes are described in `docs/openapi-super-admin.yaml`; permission boundaries and local sign-in guidance are in `docs/super-admin-permissions.md`. Full traceability against the missing source SOW is not possible.
+
 ## Development-only account fixtures
 
 `php artisan db:seed` in `APP_ENV=local` creates two synthetic accounts on different local branches. Both use `RightweighDemo!2026` as the development password. These are not production credentials and must never be deployed. Registration is available for creating an individual account; its OTP is written to the local Laravel log when `APP_ENV=local`.

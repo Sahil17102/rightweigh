@@ -1,0 +1,249 @@
+openapi: 3.0.3
+info:
+  title: Rightweigh Super Admin API (implemented slice)
+  version: 0.1.0
+  description: >-
+    Only implemented Super Admin endpoints are described. Authenticated routes
+    use the existing Laravel Sanctum session. This is not the full master
+    prompt API; finance and approval workflows are not present.
+servers:
+  - url: http://localhost:8000/api/v1/super-admin
+tags:
+  - name: Authentication
+  - name: Overview
+  - name: Organization
+  - name: Branches
+  - name: Identity
+  - name: Governance
+paths:
+  /auth/login:
+    post:
+      tags: [Authentication]
+      summary: Verify password and issue email OTP challenge
+      description: Local/test responses may include development_code. Production responses never do.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [login, password]
+              properties:
+                login: { type: string, description: Email or phone }
+                password: { type: string, format: password }
+      responses:
+        '200': { description: OTP challenge created }
+        '422': { description: Invalid credentials or validation error }
+        '429': { description: Throttled }
+  /auth/verify:
+    post:
+      tags: [Authentication]
+      summary: Verify OTP and create authenticated session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [login, code]
+              properties:
+                login: { type: string, format: email }
+                code: { type: string, pattern: '^\\d{6}$' }
+      responses:
+        '200': { description: Authenticated Super Admin }
+        '403': { description: Account unavailable }
+        '422': { description: Expired, locked or invalid code }
+  /auth/logout:
+    post:
+      tags: [Authentication]
+      security: [{ cookieAuth: [] }]
+      responses:
+        '204': { description: Session invalidated }
+        '401': { description: Unauthenticated }
+  /me:
+    get:
+      tags: [Authentication]
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200': { description: Current Super Admin identity }
+        '401': { description: Unauthenticated }
+        '403': { description: Wrong role or inactive account }
+  /dashboard:
+    get:
+      tags: [Overview]
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200': { description: Aggregates from available shared database records; unavailable metrics are not fabricated }
+        '401': { description: Unauthenticated }
+        '403': { description: Wrong role or inactive account }
+  /organization:
+    get:
+      tags: [Organization]
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200': { description: Organization profile }
+    patch:
+      tags: [Organization]
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string }
+                legal_name: { type: string, nullable: true }
+                contact_email: { type: string, format: email, nullable: true }
+                contact_phone: { type: string, nullable: true }
+                website: { type: string, nullable: true }
+                tax_registration_number: { type: string, nullable: true }
+                currency: { type: string }
+                timezone: { type: string }
+                language: { type: string }
+                financial_year_start: { type: string, example: '04-01' }
+                invoice_prefix: { type: string }
+                address: { type: string, nullable: true }
+      responses:
+        '200': { description: Profile saved and audited }
+        '422': { description: Validation error }
+  /branches:
+    get:
+      tags: [Branches]
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: status, schema: { type: string, enum: [active, inactive] } }
+        - { in: query, name: per_page, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200': { description: Paginated branches and impact counts }
+    post:
+      tags: [Branches]
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, code]
+              properties:
+                name: { type: string }
+                code: { type: string }
+                address: { type: string, nullable: true }
+                contact_email: { type: string, format: email, nullable: true }
+                contact_phone: { type: string, nullable: true }
+                capacity: { type: integer, minimum: 1, nullable: true }
+      responses:
+        '201': { description: Branch created and audited }
+        '422': { description: Validation error or duplicate code }
+  /branches/{branch}:
+    patch:
+      tags: [Branches]
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { in: path, name: branch, required: true, schema: { type: integer } }
+      responses:
+        '200': { description: Branch updated and audited }
+        '404': { description: Branch not found }
+  /branches/{branch}/status:
+    patch:
+      tags: [Branches]
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { in: path, name: branch, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [is_active, reason, confirm_impact]
+              properties:
+                is_active: { type: boolean }
+                reason: { type: string, minLength: 8 }
+                confirm_impact: { type: boolean, enum: [true] }
+      responses:
+        '200': { description: Status changed; impact summary audited, history retained }
+        '409': { description: Conflict }
+        '422': { description: Confirmation or validation error }
+  /admins:
+    get:
+      tags: [Identity]
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200': { description: Paginated branch admin accounts }
+    post:
+      tags: [Identity]
+      security: [{ cookieAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password, branch_id, subrole]
+              properties:
+                name: { type: string }
+                email: { type: string, format: email }
+                phone: { type: string }
+                password: { type: string, format: password, minLength: 10 }
+                branch_id: { type: integer }
+                subrole: { type: string, enum: [manager, reception, finance] }
+      responses:
+        '201': { description: Scoped account created with selected permission template }
+        '422': { description: Validation error }
+  /users:
+    get:
+      tags: [Identity]
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: role, schema: { type: string } }
+        - { in: query, name: branch_id, schema: { type: integer } }
+        - { in: query, name: status, schema: { type: string, enum: [active, inactive] } }
+        - { in: query, name: page, schema: { type: integer } }
+        - { in: query, name: per_page, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200': { description: Paginated user directory }
+  /users/{user}/status:
+    patch:
+      tags: [Identity]
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { in: path, name: user, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [is_active, reason]
+              properties:
+                is_active: { type: boolean }
+                reason: { type: string, minLength: 8 }
+      responses:
+        '200': { description: Status changed; suspension revokes sessions and personal access tokens }
+        '409': { description: Last active Super Admin cannot be suspended }
+        '422': { description: Validation error }
+  /audit-logs:
+    get:
+      tags: [Governance]
+      security: [{ cookieAuth: [] }]
+      parameters:
+        - { in: query, name: q, schema: { type: string } }
+        - { in: query, name: page, schema: { type: integer } }
+      responses:
+        '200': { description: Paginated Super Admin audit events }
+  /system-health:
+    get:
+      tags: [Governance]
+      security: [{ cookieAuth: [] }]
+      responses:
+        '200': { description: Availability/configuration statuses without secrets }
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: laravel_session

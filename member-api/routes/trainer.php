@@ -16,7 +16,7 @@ Route::prefix('v1/trainer')->group(function () {
             ? User::whereRaw('LOWER(email) = ?', [mb_strtolower($login)])->first()
             : User::where('phone', preg_replace('/[^+\d]/', '', $login))->first();
         $profile = $user ? DB::table('trainer_profiles')->where('user_id', $user->id)->first() : null;
-        if (! $user || $user->role !== 'trainer' || ! $profile || ! Hash::check($data['password'], $user->password)) {
+        if (! $user || $user->role !== 'trainer' || ! $user->is_active || ! $profile || ! Hash::check($data['password'], $user->password)) {
             throw ValidationException::withMessages(['login' => 'Those trainer details could not be verified.']);
         }
         if (! Auth::guard('web')->attempt(['email' => $user->email, 'password' => $data['password']])) {
@@ -27,7 +27,7 @@ Route::prefix('v1/trainer')->group(function () {
         return ['trainer' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'branch_id' => $profile->branch_id, 'job_title' => $profile->job_title]];
     });
 
-    Route::middleware(['auth:sanctum', 'throttle:90,1'])->group(function () {
+    Route::middleware(['auth:sanctum', 'active.account', 'throttle:90,1'])->group(function () {
         $trainer = function (Request $request): array {
             $user = $request->user();
             abort_unless($user && $user->role === 'trainer', 403, 'An authorized trainer account is required.');

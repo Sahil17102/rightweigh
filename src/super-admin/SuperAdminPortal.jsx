@@ -1,0 +1,234 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Activity, AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, Building2, Check, ChevronDown,
+  CircleHelp, ClipboardList, CreditCard, Database, FileClock, Gauge, LayoutDashboard, LogOut,
+  Menu, Moon, Plus, Search, Settings2, ShieldCheck, Sun, Users, Wallet, X,
+} from 'lucide-react';
+import './super-admin.css';
+
+const navGroups = [
+  { title: 'OVERVIEW', items: [['Executive dashboard', LayoutDashboard], ['Branch comparison', Activity]] },
+  { title: 'ORGANIZATION', items: [['Branches', Building2], ['Branch admins', ShieldCheck], ['All users', Users], ['Organization profile', Settings2]] },
+  { title: 'GOVERNANCE', items: [['Audit history', FileClock], ['System health', Gauge], ['Approvals', ClipboardList]] },
+];
+
+const cookie = name => document.cookie.split('; ').find(item => item.startsWith(`${name}=`))?.slice(name.length + 1) || '';
+async function request(path, options = {}) {
+  const method = (options.method || 'GET').toUpperCase();
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && !cookie('XSRF-TOKEN')) await fetch('/sanctum/csrf-cookie', { credentials: 'same-origin' });
+  const headers = { Accept: 'application/json', ...options.headers };
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) headers['X-XSRF-TOKEN'] = decodeURIComponent(cookie('XSRF-TOKEN'));
+  const response = await fetch(path, { credentials: 'same-origin', ...options, headers });
+  if (!response.ok) { const data = await response.json().catch(() => ({})); throw new Error(data.message || Object.values(data.errors || {}).flat()[0] || `Request failed (${response.status})`); }
+  return response.status === 204 ? null : response.json();
+}
+
+const initialScreen = () => window.location.pathname.split('/')[2] || 'dashboard';
+const routeFor = screen => `/super-admin/${({ 'Executive dashboard': 'dashboard', 'Branch comparison': 'branch-comparison', Branches: 'branches', 'Branch admins': 'admins', 'All users': 'users', 'Organization profile': 'organization', 'Audit history': 'audit', 'System health': 'health', Approvals: 'approvals' }[screen] || 'dashboard')}`;
+const screenFor = path => ({ dashboard: 'Executive dashboard', 'branch-comparison': 'Branch comparison', branches: 'Branches', admins: 'Branch admins', users: 'All users', organization: 'Organization profile', audit: 'Audit history', health: 'System health', approvals: 'Approvals' }[path] || 'Executive dashboard');
+const fmt = value => new Intl.NumberFormat('en-IN').format(Number(value || 0));
+const money = value => value == null ? 'Not connected' : new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(Number(value) / 100);
+const date = value => value ? new Date(value).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
+
+const emptyBranch = { name: '', code: '', timezone: 'Asia/Kolkata', address: '', contact_phone: '', contact_email: '', capacity: '', opens_on: '' };
+const emptyAdmin = { name: '', email: '', phone: '', password: '', branch_id: '', subrole: 'branch_manager' };
+
+export default function SuperAdminPortal() {
+  const [admin, setAdmin] = useState(null);
+  const [screen, setScreen] = useState(screenFor(initialScreen()));
+  const [theme, setTheme] = useState(() => localStorage.getItem('rightweigh-super-admin-theme') || 'dark');
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [identity, setIdentity] = useState({ login: '', password: '', code: '' });
+  const [developmentCode, setDevelopmentCode] = useState('');
+  const [awaitingCode, setAwaitingCode] = useState(false);
+  const [data, setData] = useState(null);
+  const [search, setSearch] = useState('');
+  const [modal, setModal] = useState('');
+  const [form, setForm] = useState(emptyBranch);
+  const [selectedBranch, setSelectedBranch] = useState(null);
+  const [page, setPage] = useState(1);
+  const [branchOptions, setBranchOptions] = useState([]);
+  const [roleFilter, setRoleFilter] = useState('');
+  const [statusFilter, setStatusFilter] = useState('');
+  const [branchFilter, setBranchFilter] = useState('');
+
+  useEffect(() => {
+    document.documentElement.dataset.superAdminTheme = theme;
+    localStorage.setItem('rightweigh-super-admin-theme', theme);
+  }, [theme]);
+
+  const loadIdentity = useCallback(async () => {
+    try { const result = await request('/api/v1/super-admin/me'); setAdmin(result.admin); }
+    catch { setAdmin(null); }
+    finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { loadIdentity(); }, [loadIdentity]);
+  useEffect(() => {
+    if (!admin) return;
+    request('/api/v1/super-admin/branches?per_page=100').then(result => setBranchOptions(result.data || [])).catch(() => setBranchOptions([]));
+  }, [admin]);
+  useEffect(() => {
+    const handlePop = () => setScreen(screenFor(window.location.pathname.split('/')[2]));
+    window.addEventListener('popstate', handlePop);
+    return () => window.removeEventListener('popstate', handlePop);
+  }, []);
+  const navigate = name => { setScreen(name); setSearch(''); setPage(1); setRoleFilter(''); setStatusFilter(''); setBranchFilter(''); window.history.pushState({}, '', routeFor(name)); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+
+  const loadData = useCallback(async () => {
+    if (!admin) return;
+    setError('');
+    try {
+      const endpoints = {
+        'Executive dashboard': '/dashboard',
+        'Branch comparison': '/branches?per_page=100',
+        Branches: `/branches?per_page=100&q=${encodeURIComponent(search)}`,
+        'Branch admins': `/admins?per_page=100&q=${encodeURIComponent(search)}${branchFilter ? `&branch_id=${branchFilter}` : ''}`,
+        'All users': `/users?per_page=50&q=${encodeURIComponent(search)}&page=${page}${roleFilter ? `&role=${roleFilter}` : ''}${branchFilter ? `&branch_id=${branchFilter}` : ''}${statusFilter ? `&status=${statusFilter}` : ''}`,
+        'Organization profile': '/organization',
+        'Audit history': `/audit-logs?per_page=50&q=${encodeURIComponent(search)}&page=${page}`,
+        'System health': '/system-health',
+      };
+      setData(endpoints[screen] ? await request(`/api/v1/super-admin${endpoints[screen]}`) : null);
+    } catch (exception) { setError(exception.message); }
+  }, [admin, screen, search, page, roleFilter, statusFilter, branchFilter]);
+  useEffect(() => { loadData(); }, [loadData]);
+
+  const signIn = async event => {
+    event.preventDefault(); setBusy(true); setError('');
+    try {
+      if (!awaitingCode) {
+        const response = await request('/api/v1/super-admin/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: identity.login, password: identity.password }) });
+        setDevelopmentCode(response.development_code || ''); setIdentity(current => ({ ...current, login: response.verification_email || current.login })); setAwaitingCode(true); setNotice(response.message);
+      } else {
+        const response = await request('/api/v1/super-admin/auth/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: identity.login, code: identity.code }) });
+        setAdmin(response.admin); setAwaitingCode(false); setIdentity({ login: identity.login, password: '', code: '' }); setDevelopmentCode(''); setNotice('Secure sign-in complete.');
+      }
+    } catch (exception) { setError(exception.message); }
+    finally { setBusy(false); }
+  };
+  const signOut = async () => { try { await request('/api/v1/super-admin/auth/logout', { method: 'POST' }); } finally { setAdmin(null); setData(null); setAwaitingCode(false); } };
+
+  const saveBranch = async event => {
+    event.preventDefault(); setBusy(true); setError('');
+    const payload = { ...form, capacity: form.capacity === '' ? null : Number(form.capacity), opens_on: form.opens_on || null };
+    try {
+      if (selectedBranch) await request(`/api/v1/super-admin/branches/${selectedBranch.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      else await request('/api/v1/super-admin/branches', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      setModal(''); setSelectedBranch(null); setNotice(selectedBranch ? 'Branch settings saved.' : 'Branch created. Existing records remain preserved.'); await loadData();
+    } catch (exception) { setError(exception.message); }
+    finally { setBusy(false); }
+  };
+
+  const changeBranchStatus = async branch => {
+    const action = branch.is_active ? 'deactivate' : 'activate';
+    const reason = window.prompt(`Why do you want to ${action} ${branch.name}?`);
+    if (!reason || reason.trim().length < 8) { if (reason !== null) setError('Please enter a reason of at least 8 characters.'); return; }
+    const impact = `This keeps historical records. Current counts: ${fmt(branch.members_count)} member accounts, ${fmt(branch.admins_count)} admin assignments, ${fmt(branch.trainers_count)} trainers. Continue?`;
+    if (!window.confirm(impact)) return;
+    setBusy(true); setError('');
+    try {
+      const result = await request(`/api/v1/super-admin/branches/${branch.id}/status`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ is_active: !branch.is_active, reason: reason.trim(), confirm_impact: true }) });
+      const i = result.impact;
+      setNotice(`${branch.name} ${result.branch.is_active ? 'activated' : 'deactivated'}. ${fmt(i.active_memberships)} active memberships and ${fmt(i.open_support_tickets)} open support tickets were recorded in the impact audit.`); await loadData();
+    } catch (exception) { setError(exception.message); }
+    finally { setBusy(false); }
+  };
+
+  const createAdmin = async event => {
+    event.preventDefault(); setBusy(true); setError('');
+    try {
+      await request('/api/v1/super-admin/admins', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...form, branch_id: Number(form.branch_id) }) });
+      setModal(''); setForm(emptyAdmin); setNotice('Branch Admin and branch-scoped permissions created. Share initial access through your approved secure channel.'); await loadData();
+    } catch (exception) { setError(exception.message); }
+    finally { setBusy(false); }
+  };
+  const updateUserStatus = async user => {
+    const next = !user.is_active;
+    const reason = window.prompt(`Reason to ${next ? 'activate' : 'suspend'} ${user.name}?`);
+    if (!reason || reason.trim().length < 8) { if (reason !== null) setError('Please enter a reason of at least 8 characters.'); return; }
+    try { await request(`/api/v1/super-admin/users/${user.id}/status`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ is_active: next, reason: reason.trim() }) }); setNotice(`${user.name} is now ${next ? 'active' : 'suspended'}.`); await loadData(); }
+    catch (exception) { setError(exception.message); }
+  };
+  const saveOrganization = async event => {
+    event.preventDefault(); setBusy(true); setError('');
+    const payload = Object.fromEntries(new FormData(event.currentTarget).entries());
+    try { setData(await request('/api/v1/super-admin/organization', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })); setNotice('Organization profile updated and audit logged.'); }
+    catch (exception) { setError(exception.message); }
+    finally { setBusy(false); }
+  };
+  const startAdminCreate = async () => {
+    setError(''); setModal('admin'); setForm(emptyAdmin);
+    try { const result = await request('/api/v1/super-admin/branches?per_page=100'); const available = result.data || []; setBranchOptions(available); setForm({ ...emptyAdmin, branch_id: available.find(branch => branch.is_active)?.id || '' }); }
+    catch (exception) { setError(exception.message); setModal(''); }
+  };
+
+  const branches = useMemo(() => data?.data || data?.branches || [], [data]);
+  const rows = useMemo(() => data?.data || [], [data]);
+  const startBranchEdit = branch => { setSelectedBranch(branch); setForm(Object.fromEntries(Object.entries({ ...emptyBranch, ...branch }).map(([key, value]) => [key, value ?? '']))); setModal('branch'); setError(''); };
+  const startBranchCreate = () => { setSelectedBranch(null); setForm(emptyBranch); setModal('branch'); setError(''); };
+
+  if (loading) return <div className="rw-sa-loading"><span className="rw-sa-pulse"/>Securing your workspace…</div>;
+  if (!admin) return <main className="rw-sa-login" data-theme={theme}>
+    <div className="rw-sa-login-orbit orbit-a"/><div className="rw-sa-login-orbit orbit-b"/>
+    <div className="rw-sa-login-brand"><a href="/"><img src="/rightweigh-logo.png" alt="Rightweigh"/></a><span>ORGANIZATION CONTROL</span></div>
+    <section className="rw-sa-login-copy"><span className="rw-sa-kicker">RIGHTWEIGH · PRIVATE ADMINISTRATION</span><h1>One view.<br/><em>Every club.</em></h1><p>Organization-wide operations, access and oversight in one secure workspace.</p><div className="rw-sa-login-trust"><ShieldCheck size={18}/> Password and email verification required</div></section>
+    <section className="rw-sa-login-card"><div className="rw-sa-card-mark"><Activity size={21}/></div><span className="rw-sa-kicker">SUPER ADMIN ACCESS</span><h2>{awaitingCode ? 'Verify it’s you.' : 'Welcome back.'}</h2><p>{awaitingCode ? `Enter the 6-digit code sent to ${identity.login}.` : 'Sign in with your provisioned organization account.'}</p>
+      {error && <div className="rw-sa-alert"><AlertTriangle size={16}/>{error}</div>}{notice && <div className="rw-sa-notice">{notice}</div>}
+      <form onSubmit={signIn}>{!awaitingCode ? <><label>Email or phone<input autoComplete="username" value={identity.login} onChange={event => setIdentity({ ...identity, login: event.target.value })} required/></label><label>Password<input type="password" autoComplete="current-password" value={identity.password} onChange={event => setIdentity({ ...identity, password: event.target.value })} required minLength={12}/></label></> : <><label>Email<input value={identity.login} readOnly/></label><label>Verification code<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={identity.code} onChange={event => setIdentity({ ...identity, code: event.target.value.replace(/\D/g, '').slice(0, 6) })} required/></label>{developmentCode && <div className="rw-sa-dev-code"><span>LOCAL DEMO CODE <small>Expires in 10 minutes</small></span><strong>{developmentCode}</strong></div>}</>}
+        <button className="rw-sa-primary" disabled={busy}>{busy ? 'Please wait…' : awaitingCode ? 'Verify and enter' : 'Continue securely'}<ArrowRight size={17}/></button>
+      </form>{awaitingCode && <button className="rw-sa-back" onClick={() => { setAwaitingCode(false); setDevelopmentCode(''); setIdentity({ ...identity, password: '' }); }}>← Back to sign in</button>}
+      <small className="rw-sa-login-foot">Super Admin access is provisioned privately. Public registration cannot grant privileged access.</small>
+    </section><div className="rw-sa-login-footer">RIGHTWEIGH · MOVE · LIFT · TRANSFORM <span>SECURE ORGANIZATION ACCESS</span></div>
+  </main>;
+
+  return <main className="rw-sa-app" data-theme={theme}>
+    <aside className="rw-sa-sidebar"><a className="rw-sa-logo" href="/"><img src="/rightweigh-logo.png" alt="Rightweigh"/><span>SUPER ADMIN</span></a><div className="rw-sa-org-chip"><span><Building2 size={17}/></span><div><b>Rightweigh</b><small>Organization-wide access</small></div><ChevronDown size={15}/></div>
+      <nav>{navGroups.map(group => <section key={group.title}><small>{group.title}</small>{group.items.map(([label, Icon]) => <button key={label} className={screen === label ? 'active' : ''} onClick={() => navigate(label)}><Icon size={17}/><span>{label}</span>{label === 'Approvals' && <i className="rw-sa-nav-tag">Setup</i>}</button>)}</section>)}</nav>
+      <div className="rw-sa-side-bottom"><div className="rw-sa-help"><CircleHelp size={17}/><span><b>Need a hand?</b><small>Admin guide & support</small></span><ArrowRight size={15}/></div><button className="rw-sa-signout" onClick={signOut}><LogOut size={17}/>Sign out</button><div className="rw-sa-user"><span>{admin.name.split(' ').map(x => x[0]).join('').slice(0, 2)}</span><div><b>{admin.name}</b><small>Super Admin</small></div><ShieldCheck size={16}/></div></div>
+    </aside>
+    <section className="rw-sa-main"><header className="rw-sa-topbar"><div className="rw-sa-crumb"><span>Organization</span><i>/</i><b>{screen}</b></div><div className="rw-sa-top-right"><span className="rw-sa-live"><i/>Organization view</span><button aria-label="Toggle theme" title="Toggle light/dark mode" className="rw-sa-theme" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <Sun size={16}/> : <Moon size={16}/>}<span>{theme === 'dark' ? 'Light' : 'Dark'}</span></button><span className="rw-sa-avatar">{admin.name.split(' ').map(x => x[0]).join('').slice(0, 2)}</span></div></header>
+      <div className="rw-sa-content">{error && <div className="rw-sa-alert"><AlertTriangle size={17}/>{error}<button onClick={() => setError('')} aria-label="Dismiss"><X size={15}/></button></div>}{notice && <div className="rw-sa-notice"><Check size={16}/>{notice}<button onClick={() => setNotice('')} aria-label="Dismiss"><X size={15}/></button></div>}
+        {screen === 'Executive dashboard' && <Dashboard data={data} navigate={navigate}/>}
+        {screen === 'Branches' && <BranchList data={data} search={search} setSearch={setSearch} statusFilter={statusFilter} setStatusFilter={setStatusFilter} openCreate={startBranchCreate} openEdit={startBranchEdit} changeStatus={changeBranchStatus} busy={busy}/>}
+        {screen === 'Branch admins' && <AdminList data={data} search={search} setSearch={setSearch} branchOptions={branchOptions} branchFilter={branchFilter} setBranchFilter={setBranchFilter} openCreate={startAdminCreate}/>}
+        {screen === 'All users' && <UserList data={data} search={search} setSearch={setSearch} updateStatus={updateUserStatus} busy={busy} setPage={setPage} branchOptions={branchOptions} branchFilter={branchFilter} setBranchFilter={setBranchFilter} roleFilter={roleFilter} setRoleFilter={setRoleFilter} statusFilter={statusFilter} setStatusFilter={setStatusFilter}/>}
+        {screen === 'Organization profile' && <OrganizationForm data={data} save={saveOrganization} busy={busy}/>}
+        {screen === 'Audit history' && <AuditList data={data} search={search} setSearch={setSearch} setPage={setPage}/>}
+        {screen === 'System health' && <HealthView data={data}/>}
+        {screen === 'Branch comparison' && <BranchComparison data={data}/>}
+        {screen === 'Approvals' && <SetupNotice title="Approval workflows are not connected yet" body="The current shared database does not contain verified refund or cross-branch transfer request workflows. This center will show live requests after those workflows and their approval rules are implemented; no sample approvals are shown."/>}
+      </div><footer className="rw-sa-footer"><span>RIGHTWEIGH · MOVE · LIFT · TRANSFORM</span><span>Organization administration · shared operational database</span></footer>
+    </section>
+    {modal === 'branch' && <div className="rw-sa-modal-shade" onMouseDown={event => { if (event.target === event.currentTarget) setModal(''); }}><form className="rw-sa-modal" onSubmit={saveBranch}><button type="button" className="rw-sa-close" onClick={() => setModal('')}><X size={18}/></button><span className="rw-sa-kicker">ORGANIZATION / BRANCHES</span><h2>{selectedBranch ? 'Edit branch' : 'Add a branch'}</h2><p>Operational changes are audited. Branch records are never deleted here.</p><div className="rw-sa-form-grid"><label>Branch name<input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required maxLength={120}/></label><label>Unique branch code<input value={form.code} onChange={e => setForm({ ...form, code: e.target.value })} required maxLength={32}/></label><label>Timezone<input value={form.timezone} onChange={e => setForm({ ...form, timezone: e.target.value })} required placeholder="Asia/Kolkata"/></label><label>Capacity<input type="number" min="1" value={form.capacity} onChange={e => setForm({ ...form, capacity: e.target.value })}/></label><label>Contact email<input type="email" value={form.contact_email} onChange={e => setForm({ ...form, contact_email: e.target.value })}/></label><label>Contact phone<input value={form.contact_phone} onChange={e => setForm({ ...form, contact_phone: e.target.value })}/></label><label>Opening date<input type="date" value={String(form.opens_on || '').slice(0, 10)} onChange={e => setForm({ ...form, opens_on: e.target.value })}/></label><label className="rw-sa-wide">Address<textarea rows="3" value={form.address} onChange={e => setForm({ ...form, address: e.target.value })}/></label></div><div className="rw-sa-modal-actions"><button type="button" className="rw-sa-secondary" onClick={() => setModal('')}>Cancel</button><button className="rw-sa-primary" disabled={busy}>{busy ? 'Saving…' : 'Save branch'}<ArrowRight size={16}/></button></div></form></div>}
+    {modal === 'admin' && <div className="rw-sa-modal-shade" onMouseDown={event => { if (event.target === event.currentTarget) setModal(''); }}><form className="rw-sa-modal" onSubmit={createAdmin}><button type="button" className="rw-sa-close" onClick={() => setModal('')} aria-label="Close"><X size={18}/></button><span className="rw-sa-kicker">ORGANIZATION / IDENTITY</span><h2>Create Branch Admin</h2><p>Permissions are limited to the selected branch and role.</p><div className="rw-sa-form-grid"><label>Full name<input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} required/></label><label>Email<input type="email" value={form.email} onChange={e => setForm({ ...form, email: e.target.value })} required/></label><label>Phone<input value={form.phone} onChange={e => setForm({ ...form, phone: e.target.value })}/></label><label>Branch<select value={form.branch_id} onChange={e => setForm({ ...form, branch_id: e.target.value })} required><option value="">Choose branch</option>{branchOptions.filter(branch => branch.is_active).map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label><label>Role<select value={form.subrole} onChange={e => setForm({ ...form, subrole: e.target.value })}><option value="branch_manager">Branch manager</option><option value="reception">Reception</option><option value="finance">Finance</option></select></label><label>Initial password<input type="password" autoComplete="new-password" minLength="12" value={form.password} onChange={e => setForm({ ...form, password: e.target.value })} required/></label></div><div className="rw-sa-modal-actions"><button type="button" className="rw-sa-secondary" onClick={() => setModal('')}>Cancel</button><button className="rw-sa-primary" disabled={busy}>{busy ? 'Creating…' : 'Create account'}<ArrowRight size={16}/></button></div></form></div>}
+  </main>;
+}
+
+function PageTitle({ eyebrow, title, copy, action }) { return <div className="rw-sa-page-title"><div><span className="rw-sa-kicker">{eyebrow}</span><h1>{title}</h1><p>{copy}</p></div>{action}</div>; }
+function Dashboard({ data, navigate }) {
+  if (!data) return <div className="rw-sa-skeleton">Loading organization data…</div>;
+  const stats = data.stats;
+  const cards = [['Branches', stats.branches, `${fmt(stats.active_branches)} currently active`, Building2, 'indigo'], ['Members', stats.members, `${fmt(stats.active_members)} with current active membership`, Users, 'lime'], ['Club visits today', stats.check_ins_today, 'Recorded check-ins across all clubs', Activity, 'blue'], ['Branch Admins', stats.branch_admins, `${fmt(stats.trainers)} trainers across the network`, ShieldCheck, 'red'], ['New members', stats.new_members_this_month, 'Account joins this calendar month', ArrowUpRight, 'lime'], ['Upcoming renewals', stats.upcoming_renewals, 'Memberships expiring in 30 days', CreditCard, 'blue'], ['Support tickets', stats.open_support_tickets, 'Open or awaiting resolution', CircleHelp, 'red'], ['Low stock', stats.low_stock_items, 'Items at or below reorder level', Wallet, 'indigo']];
+  return <><PageTitle eyebrow="RIGHTWEIGH / ORGANIZATION OVERVIEW" title="A clear view of every club." copy={`Live operational summary · ${date(data.as_of)}`} action={<button className="rw-sa-secondary" onClick={() => navigate('Branches')}>View branches<ArrowRight size={15}/></button>}/>
+    <div className="rw-sa-stat-grid">{cards.map(([label, value, detail, Icon, color]) => <article key={label} className="rw-sa-stat-card"><span className={`rw-sa-stat-icon ${color}`}><Icon size={19}/></span><span className="rw-sa-stat-label">{label}</span><strong>{fmt(value)}</strong><small>{detail}</small></article>)}</div>
+    <div className="rw-sa-dashboard-grid"><section className="rw-sa-panel rw-sa-branches-panel"><div className="rw-sa-panel-heading"><div><span className="rw-sa-kicker">BRANCH NETWORK</span><h2>Club pulse</h2></div><button className="rw-sa-text-button" onClick={() => navigate('Branches')}>All branches<ArrowRight size={15}/></button></div>{(data.branches || []).map(branch => <div className="rw-sa-branch-row" key={branch.id}><span className={`rw-sa-branch-mark ${branch.is_active ? '' : 'inactive'}`}>{branch.name.slice(0, 1)}</span><div className="rw-sa-branch-name"><b>{branch.name}</b><small>{branch.code} · {branch.is_active ? 'Active' : 'Inactive'}</small></div><div className="rw-sa-branch-metric"><b>{fmt(branch.active_members_count)}</b><small>active members</small></div><div className="rw-sa-branch-metric"><b>{branch.capacity ? `${Math.round(Number(branch.active_members_count) / Number(branch.capacity) * 100)}%` : '—'}</b><small>capacity used</small></div><ArrowRight size={16}/></div>)}{!data.branches?.length && <p className="rw-sa-empty">No branches yet. Create the first club to start building organization records.</p>}</section>
+      <section className="rw-sa-panel rw-sa-ops-panel"><span className="rw-sa-kicker">OPERATIONS SNAPSHOT</span><h2>Signals worth a look.</h2><div className="rw-sa-signal"><span className="rw-sa-signal-dot lime"/><div><b>Memberships nearing renewal</b><small>{fmt(stats.upcoming_renewals)} in the next 30 days</small></div><ArrowRight size={15}/></div><div className="rw-sa-signal"><span className="rw-sa-signal-dot red"/><div><b>Support needs follow-up</b><small>{fmt(stats.open_support_tickets)} open organization-wide</small></div><ArrowRight size={15}/></div><div className="rw-sa-signal"><span className="rw-sa-signal-dot blue"/><div><b>Inventory below reorder level</b><small>{fmt(stats.low_stock_items)} active items</small></div><ArrowRight size={15}/></div><div className="rw-sa-finance-note"><Wallet size={16}/><span><b>Financial totals are not connected</b><small>{data.finance_note}</small></span></div></section></div>
+    <div className="rw-sa-formula-note"><FileClock size={15}/><span><b>Metric definitions</b> {data.formula_notes?.join(' ')}</span></div>
+  </>;
+}
+function SearchBox({ value, onChange, placeholder = 'Search records…' }) { return <label className="rw-sa-search"><Search size={16}/><input value={value} onChange={event => onChange(event.target.value)} placeholder={placeholder}/><kbd>⌘ K</kbd></label>; }
+function FilterSelect({ value, onChange, options, label }) { return <label className="rw-sa-filter"><span>{label}</span><select value={value} onChange={event => onChange(event.target.value)}>{options.map(([key, name]) => <option key={key || 'all'} value={key}>{name}</option>)}</select></label>; }
+function BranchList({ data, search, setSearch, statusFilter, setStatusFilter, openCreate, openEdit, changeStatus, busy }) {
+  return <><PageTitle eyebrow="ORGANIZATION / BRANCH MANAGEMENT" title="Every club, in one place." copy="Manage locations, operating details and access. Branch records remain preserved when a club is deactivated." action={<button className="rw-sa-primary" onClick={openCreate}><Plus size={16}/>Add branch</button>}/><div className="rw-sa-toolbar"><SearchBox value={search} onChange={setSearch} placeholder="Search by branch name or code…"/><FilterSelect label="Status" value={statusFilter} onChange={setStatusFilter} options={[['','All branches'],['active','Active'],['inactive','Inactive']]}/><span className="rw-sa-result-count">{data?.total ?? 0} branches</span></div><div className="rw-sa-table-wrap"><table><thead><tr><th>Branch</th><th>Members</th><th>Trainers</th><th>Admins</th><th>Capacity</th><th>Status</th><th/></tr></thead><tbody>{(data?.data || []).map(branch => <tr key={branch.id}><td><div className="rw-sa-table-main"><span className="rw-sa-branch-mark">{branch.name.slice(0, 1)}</span><span><b>{branch.name}</b><small>{branch.code}</small></span></div></td><td>{fmt(branch.members_count)}</td><td>{fmt(branch.trainers_count)}</td><td>{fmt(branch.admins_count)}</td><td>{branch.capacity ? fmt(branch.capacity) : 'Not set'}</td><td><span className={`rw-sa-status ${branch.is_active ? 'active' : 'inactive'}`}><i/>{branch.is_active ? 'Active' : 'Inactive'}</span></td><td><div className="rw-sa-row-actions"><button onClick={() => openEdit(branch)}>Edit</button><button disabled={busy} onClick={() => changeStatus(branch)}>{branch.is_active ? 'Deactivate' : 'Activate'}</button></div></td></tr>)}</tbody></table>{!data?.data?.length && <div className="rw-sa-empty">No matching branches found.</div>}</div></>;
+}
+function AdminList({ data, search, setSearch, branchOptions, branchFilter, setBranchFilter, openCreate }) { return <><PageTitle eyebrow="IDENTITY / BRANCH ACCESS" title="The people running each club." copy="Provision and review Branch Admin access with explicit branch scope and subrole permissions." action={<button className="rw-sa-primary" onClick={openCreate}><Plus size={16}/>Create Branch Admin</button>}/><div className="rw-sa-toolbar"><SearchBox value={search} onChange={setSearch} placeholder="Search administrators…"/><FilterSelect label="Branch" value={branchFilter} onChange={setBranchFilter} options={[['','All branches'],...branchOptions.map(branch => [String(branch.id),branch.name])]}/><span className="rw-sa-result-count">{data?.total ?? 0} assignments</span></div><div className="rw-sa-table-wrap"><table><thead><tr><th>Administrator</th><th>Branch</th><th>Subrole</th><th>Permission summary</th><th>Status</th></tr></thead><tbody>{(data?.data || []).map(admin => <tr key={`${admin.id}-${admin.branch_id}`}><td><div className="rw-sa-person-cell"><span className="rw-sa-person-avatar">{admin.name.split(' ').map(x => x[0]).join('').slice(0, 2)}</span><span><b>{admin.name}</b><small>{admin.email}</small></span></div></td><td>{admin.branch_name}</td><td><span className="rw-sa-role-pill">{admin.subrole.replaceAll('_', ' ')}</span></td><td>{(JSON.parse(admin.permissions || '[]').length)} explicit permissions</td><td><span className={`rw-sa-status ${admin.is_active ? 'active' : 'inactive'}`}><i/>{admin.is_active ? 'Active' : 'Suspended'}</span></td></tr>)}</tbody></table>{!data?.data?.length && <div className="rw-sa-empty">No Branch Admin assignments found.</div>}</div></>; }
+function UserList({ data, search, setSearch, updateStatus, busy, setPage, branchOptions, branchFilter, setBranchFilter, roleFilter, setRoleFilter, statusFilter, setStatusFilter }) { const rows = data?.data || []; return <><PageTitle eyebrow="IDENTITY / ORGANIZATION DIRECTORY" title="A safer view of every account." copy="Search role and branch assignments. Passwords, hashes and authentication secrets are never exposed."/><div className="rw-sa-toolbar rw-sa-user-toolbar"><SearchBox value={search} onChange={setSearch} placeholder="Search name, email or phone…"/><FilterSelect label="Role" value={roleFilter} onChange={setRoleFilter} options={[['','All roles'],['super_admin','Super Admin'],['branch_admin','Branch Admin'],['trainer','Trainer'],['member','Member']]}/><FilterSelect label="Branch" value={branchFilter} onChange={setBranchFilter} options={[['','All branches'],...branchOptions.map(branch => [String(branch.id),branch.name])]}/><FilterSelect label="Status" value={statusFilter} onChange={setStatusFilter} options={[['','All status'],['active','Active'],['inactive','Suspended']]}/><span className="rw-sa-result-count">{data?.total ?? 0} accounts</span></div><div className="rw-sa-table-wrap"><table><thead><tr><th>Person</th><th>Role</th><th>Home branch</th><th>Joined</th><th>Status</th><th/></tr></thead><tbody>{rows.map(user => <tr key={user.id}><td><div className="rw-sa-person-cell"><span className="rw-sa-person-avatar">{user.name.split(' ').map(x => x[0]).join('').slice(0, 2)}</span><span><b>{user.name}</b><small>{user.email}</small></span></div></td><td><span className="rw-sa-role-pill">{user.role.replaceAll('_', ' ')}</span></td><td>{user.branch_name || 'Organization-wide'}</td><td>{date(user.created_at)}</td><td><span className={`rw-sa-status ${user.is_active ? 'active' : 'inactive'}`}><i/>{user.is_active ? 'Active' : 'Suspended'}</span></td><td>{user.role !== 'super_admin' && <button className="rw-sa-row-link" disabled={busy} onClick={() => updateStatus(user)}>{user.is_active ? 'Suspend' : 'Activate'}</button>}</td></tr>)}</tbody></table>{!rows.length && <div className="rw-sa-empty">No accounts match your search.</div>}</div><div className="rw-sa-pagination"><button disabled={!data?.prev_page_url} onClick={() => setPage(Math.max(1, (data?.current_page || 1) - 1))}>Previous</button><span>Page {data?.current_page || 1} of {data?.last_page || 1}</span><button disabled={!data?.next_page_url} onClick={() => setPage((data?.current_page || 1) + 1)}>Next</button></div></>; }
+function OrganizationForm({ data, save, busy }) { if (!data) return <div className="rw-sa-skeleton">Loading organization profile…</div>; const fields = [['name', 'Organization name'], ['legal_name', 'Legal business name'], ['contact_email', 'Contact email'], ['contact_phone', 'Contact phone'], ['website', 'Website'], ['tax_registration_number', 'Tax registration number'], ['currency', 'Default currency'], ['timezone', 'Default timezone'], ['language', 'Default language'], ['financial_year_start', 'Financial year begins (MM-DD)'], ['invoice_prefix', 'Invoice prefix']]; return <><PageTitle eyebrow="ORGANIZATION / PROFILE" title="Set the details behind the brand." copy="Organization configuration is shared by authorized workspaces. Changes are audit logged."/><form className="rw-sa-panel rw-sa-profile-form" onSubmit={save}><div className="rw-sa-form-grid">{fields.map(([key, label]) => <label key={key}>{label}<input name={key} defaultValue={data[key] || ''} required={['name', 'currency', 'timezone', 'language', 'financial_year_start', 'invoice_prefix'].includes(key)}/></label>)}<label className="rw-sa-wide">Registered address<textarea name="address" rows="3" defaultValue={data.address || ''}/></label></div><div className="rw-sa-profile-footer"><span>Defaults are proposals until the organization confirms tax and finance settings.</span><button className="rw-sa-primary" disabled={busy}>{busy ? 'Saving…' : 'Save profile'}<ArrowRight size={16}/></button></div></form></>; }
+function AuditList({ data, search, setSearch, setPage }) { return <><PageTitle eyebrow="GOVERNANCE / IMMUTABLE HISTORY" title="Administrative actions, accounted for." copy="Sign-ins, branch changes, identity changes and organization settings. This ledger has no ordinary edit or delete action."/><div className="rw-sa-toolbar"><SearchBox value={search} onChange={setSearch} placeholder="Search action, record or actor…"/><span className="rw-sa-result-count">{data?.total ?? 0} events</span></div><div className="rw-sa-table-wrap"><table><thead><tr><th>Action</th><th>Actor</th><th>Record</th><th>Summary</th><th>Time</th></tr></thead><tbody>{(data?.data || []).map(row => <tr key={row.id}><td><span className="rw-sa-action-pill">{row.action}</span></td><td>{row.actor_name || 'System'}<small>{row.actor_email}</small></td><td>{row.subject_type}{row.subject_id ? ` · #${row.subject_id}` : ''}</td><td className="rw-sa-summary-cell">{row.summary}</td><td>{date(row.created_at)}</td></tr>)}</tbody></table>{!data?.data?.length && <div className="rw-sa-empty">No Super Admin audit events have been recorded yet.</div>}</div><div className="rw-sa-pagination"><button disabled={!data?.prev_page_url} onClick={() => setPage(Math.max(1, (data?.current_page || 1) - 1))}>Previous</button><span>Page {data?.current_page || 1} of {data?.last_page || 1}</span><button disabled={!data?.next_page_url} onClick={() => setPage((data?.current_page || 1) + 1)}>Next</button></div></>; }
+function HealthView({ data }) { if (!data) return <div className="rw-sa-skeleton">Checking available system services…</div>; const items = Object.entries(data.checks || {}); return <><PageTitle eyebrow="GOVERNANCE / SERVICE STATUS" title="What is actually connected." copy={`Checks last refreshed ${date(data.checked_at)}. Configured-but-unverified services are not shown as healthy.`}/><div className="rw-sa-health-grid">{items.map(([name, info]) => <article className="rw-sa-health-card" key={name}><span className={`rw-sa-health-dot ${info.status}`}/><div><b>{name.replaceAll('_', ' ')}</b><small>{info.driver ? `${info.status.replaceAll('_', ' ')} · ${info.driver}` : info.status.replaceAll('_', ' ')}</small>{info.checked_at && <small>Checked {date(info.checked_at)}</small>}</div><span className={`rw-sa-health-status ${info.status}`}>{info.status.replaceAll('_', ' ')}</span></article>)}</div><div className="rw-sa-health-note"><Database size={18}/><div><b>Health checks only expose service availability.</b><small>Credentials, database names and infrastructure secrets are intentionally not returned.</small></div></div></>; }
+function BranchComparison({ data }) { return <><PageTitle eyebrow="OVERVIEW / BRANCH COMPARISON" title="Compare the network on real data." copy="Only shared operational metrics currently available are shown. Revenue, retention and utilization rankings need their source workflows first."/><div className="rw-sa-table-wrap"><table><thead><tr><th>Branch</th><th>Status</th><th>Members</th><th>Active members</th><th>Capacity</th><th>Occupancy</th></tr></thead><tbody>{(data?.data || []).map(branch => <tr key={branch.id}><td><b>{branch.name}</b><small>{branch.code}</small></td><td>{branch.is_active ? 'Active' : 'Inactive'}</td><td>{fmt(branch.members_count)}</td><td>{fmt(branch.active_members_count)}</td><td>{branch.capacity ? fmt(branch.capacity) : 'Not configured'}</td><td>{branch.capacity ? `${Math.round(Number(branch.active_members_count) / Number(branch.capacity) * 100)}%` : 'Not available'}</td></tr>)}</tbody></table></div><div className="rw-sa-formula-note"><AlertTriangle size={15}/><span>Occupancy shown here uses active members divided by branch capacity as a static planning ratio. Real-time occupancy requires access check-out events; no branch ranking is implied.</span></div></>; }
+function SetupNotice({ title, body }) { return <><PageTitle eyebrow="GOVERNANCE / CENTRAL APPROVALS" title={title} copy="A unified approval inbox will not fabricate pending requests."/><section className="rw-sa-panel rw-sa-setup"><span><ClipboardList size={24}/></span><div><h2>Live approval sources are not available</h2><p>{body}</p><small>Required next workflows: refund request and verification, cross-branch transfer request, policy thresholds, duplicate processing protection, decision audit history.</small></div></section></>; }

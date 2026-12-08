@@ -32,6 +32,15 @@ class DatabaseSeeder extends Seeder
         }
         $branchIds = DB::table('branches')->whereIn('code', array_column($branches, 'code'))->pluck('id', 'code');
 
+        $superAdminEmail = mb_strtolower(trim((string) config('super-admin.development_email')));
+        $superAdminPassword = (string) config('super-admin.development_password');
+        if ($superAdminEmail !== '' && strlen($superAdminPassword) >= 12) {
+            User::updateOrCreate(
+                ['email' => $superAdminEmail],
+                ['name' => 'Rightweigh Super Admin (Local Demo)', 'phone' => null, 'password' => $superAdminPassword, 'role' => 'super_admin', 'branch_id' => null, 'member_code' => null, 'email_verified_at' => now(), 'is_active' => true],
+            );
+        }
+
         $plans = [
             ['name' => 'Move More · Local demo', 'description' => 'Development fixture. One club, flexible access.', 'validity_days' => 30, 'visit_limit' => 16, 'personal_training_credits' => 0, 'price_paise' => 149900],
             ['name' => 'Train Together · Local demo', 'description' => 'Development fixture. Club access with two coaching credits.', 'validity_days' => 90, 'visit_limit' => null, 'personal_training_credits' => 2, 'price_paise' => 499900],

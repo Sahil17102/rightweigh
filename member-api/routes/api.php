@@ -13,6 +13,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 require __DIR__.'/admin.php';
+require __DIR__.'/super-admin.php';
 
 Route::prefix('v1')->group(function () {
     Route::get('/branches', fn () => DB::table('branches')->where('is_active', true)->orderBy('name')->get(['id', 'name', 'code', 'timezone']));
@@ -110,7 +111,7 @@ Route::prefix('v1')->group(function () {
             $user = filter_var($login, FILTER_VALIDATE_EMAIL)
                 ? User::whereRaw('LOWER(email) = ?', [mb_strtolower($login)])->first()
                 : User::where('phone', preg_replace('/[^+\d]/', '', $login))->first();
-            if (! $user || $user->role !== 'member' || ! Hash::check($data['password'], $user->password)) {
+            if (! $user || $user->role !== 'member' || ! $user->is_active || ! Hash::check($data['password'], $user->password)) {
                 throw ValidationException::withMessages(['login' => 'Those details could not be verified.']);
             }
             if (! $user->email_verified_at) {
@@ -131,7 +132,7 @@ Route::prefix('v1')->group(function () {
             $data = $request->validate(['login' => ['required', 'string', 'max:190'], 'password' => ['required', 'string'], 'device_name' => ['required', 'string', 'max:80']]);
             $login = trim($data['login']);
             $user = filter_var($login, FILTER_VALIDATE_EMAIL) ? User::whereRaw('LOWER(email) = ?', [mb_strtolower($login)])->first() : User::where('phone', preg_replace('/[^+\d]/', '', $login))->first();
-            if (! $user || $user->role !== 'member' || ! $user->email_verified_at || ! $user->branch_id || ! DB::table('branches')->where('id', $user->branch_id)->where('is_active', true)->exists() || ! Hash::check($data['password'], $user->password)) {
+            if (! $user || $user->role !== 'member' || ! $user->is_active || ! $user->email_verified_at || ! $user->branch_id || ! DB::table('branches')->where('id', $user->branch_id)->where('is_active', true)->exists() || ! Hash::check($data['password'], $user->password)) {
                 throw ValidationException::withMessages(['login' => 'Those details could not be verified.']);
             }
 
@@ -139,7 +140,7 @@ Route::prefix('v1')->group(function () {
         });
     });
 
-    Route::middleware(['auth:sanctum', 'throttle:90,1'])->group(function () {
+    Route::middleware(['auth:sanctum', 'active.account', 'throttle:90,1'])->group(function () {
         Route::post('/auth/logout', function (Request $request) {
             $request->user()->currentAccessToken()?->delete();
             if ($request->hasSession()) {
@@ -148,7 +149,7 @@ Route::prefix('v1')->group(function () {
                 $request->session()->regenerateToken();
             }
 
-return response()->noContent();
+            return response()->noContent();
         });
         Route::get('/me', function (Request $request) {
             $user = $request->user();

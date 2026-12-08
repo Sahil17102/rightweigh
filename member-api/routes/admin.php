@@ -15,7 +15,7 @@ Route::prefix('v1/admin')->group(function () {
         $user = filter_var($login, FILTER_VALIDATE_EMAIL)
             ? User::whereRaw('LOWER(email) = ?', [mb_strtolower($login)])->first()
             : User::where('phone', preg_replace('/[^+\d]/', '', $login))->first();
-        if (! $user || $user->role !== 'branch_admin' || ! Hash::check($data['password'], $user->password)
+        if (! $user || $user->role !== 'branch_admin' || ! $user->is_active || ! Hash::check($data['password'], $user->password)
             || ! DB::table('branch_admin_accesses')->where('user_id', $user->id)->where('is_active', true)->exists()) {
             throw ValidationException::withMessages(['login' => 'These details do not match an active Branch Admin account.']);
         }
@@ -25,7 +25,7 @@ Route::prefix('v1/admin')->group(function () {
         return ['admin' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email]];
     })->middleware('throttle:6,1');
 
-    Route::middleware(['auth:sanctum', 'throttle:90,1'])->group(function () {
+    Route::middleware(['auth:sanctum', 'active.account', 'throttle:90,1'])->group(function () {
         $scope = function (Request $request, string $permission = 'dashboard.read'): array {
             $user = $request->user();
             abort_unless($user && $user->role === 'branch_admin', 403, 'Branch Admin access is required.');
