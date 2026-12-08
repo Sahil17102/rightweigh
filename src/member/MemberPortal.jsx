@@ -1,0 +1,246 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Activity, Apple, ArrowDownRight, ArrowRight, Bell, CalendarDays, Check, ChevronDown, CircleHelp, Clock3, CreditCard, Dumbbell, Droplets, FileText, Flame, HeartPulse, Home, LogOut, Menu, MessageCircle, Moon, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Plus, Settings, ShieldCheck, Sparkles, Sun, UserRound, Users, X } from 'lucide-react';
+import QRCode from 'qrcode';
+import './member.css';
+import './member-auth.css';
+
+const navGroups = [
+  { label: 'OVERVIEW', items: [['Dashboard', Home], ['My Workout', Dumbbell], ['Exercise Library', Activity], ['Workout History', Clock3]] },
+  { label: 'MY FITNESS', items: [['Nutrition & Meals', Apple], ['Food Diary', FileText], ['Hydration', Droplets], ['My Progress', HeartPulse]] },
+  { label: 'TRAINING', items: [['My Trainer', UserRound], ['Group Classes', Users], ['Booking Calendar', CalendarDays], ['Attendance', Check]] },
+  { label: 'MEMBERSHIP', items: [['My Membership', CreditCard], ['Digital Card', ShieldCheck], ['Payments', FileText]] },
+  { label: 'SUPPORT', items: [['Messages', MessageCircle], ['Help & Support', CircleHelp], ['Profile & Settings', Settings]] },
+];
+const initialState = { water: 3, workoutDone: false, weekly: [1, 0, 1, 1, 0, 0, 0], theme: 'dark' };
+const loadState = () => { try { return { ...initialState, ...JSON.parse(localStorage.getItem('rightweigh-member-state') || '{}') }; } catch { return initialState; } };
+const today = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
+const cookieValue = name => { const entry = document.cookie.split('; ').find(cookie => cookie.startsWith(`${name}=`)); return entry ? decodeURIComponent(entry.slice(name.length + 1)) : ''; };
+async function memberRequest(path, options = {}) {
+  const method = (options.method || 'GET').toUpperCase();
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && !cookieValue('XSRF-TOKEN')) await fetch('/sanctum/csrf-cookie', { credentials: 'same-origin' });
+  const headers = { Accept: 'application/json', ...options.headers };
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) headers['X-XSRF-TOKEN'] = cookieValue('XSRF-TOKEN');
+  return fetch(path, { credentials: 'same-origin', ...options, method, headers });
+}
+
+function Ring({ value, label }) {
+  return <div className="member-ring" style={{ '--progress': `${value}%` }} aria-label={`${value}% ${label}`}><div><strong>{value}<small>%</small></strong><span>{label}</span></div></div>;
+}
+
+export default function MemberPortal() {
+  const [state, setState] = useState(loadState);
+  const [active, setActive] = useState('Dashboard');
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [toast, setToast] = useState('');
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [openNotification, setOpenNotification] = useState(null);
+  const [notifications, setNotifications] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('rightweigh-member-notifications') || 'null');
+      return Array.isArray(saved) ? saved : [
+        { id: 'welcome', title: 'Welcome to Rightweigh', message: 'Your member space is ready. Explore your dashboard to plan your next training session.', time: 'Today', unread: true },
+        { id: 'class', title: 'New classes this week', message: 'Fresh group sessions are available at Central Club. Check the class schedule and reserve your place.', time: 'Today', unread: true },
+        { id: 'profile', title: 'Complete your profile', message: 'Add your preferences so your club team can make your training experience more personal.', time: 'Yesterday', unread: false },
+      ];
+    } catch { return []; }
+  });
+  const [waterInput, setWaterInput] = useState('');
+  const [workoutRunning, setWorkoutRunning] = useState(false);
+  const [search, setSearch] = useState('');
+  const [openDialog, setOpenDialog] = useState('');
+  const [message, setMessage] = useState('');
+  const [authToken, setAuthToken] = useState(true);
+  const [authMode, setAuthMode] = useState(() => new URLSearchParams(window.location.search).get('mode') === 'register' ? 'register' : 'login');
+  const [previewMode, setPreviewMode] = useState(false);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authSubmitting, setAuthSubmitting] = useState(false);
+  const [authError, setAuthError] = useState('');
+  const [authNotice, setAuthNotice] = useState('');
+  const [developmentOtp, setDevelopmentOtp] = useState('');
+  const [authMember, setAuthMember] = useState(null);
+  const [apiDashboard, setApiDashboard] = useState(null);
+  const [memberRecords, setMemberRecords] = useState({ memberships: [], plans: [], attendance: [] });
+  const [recordsLoading, setRecordsLoading] = useState(false);
+  const [qrCode, setQrCode] = useState('');
+  const [qrStatus, setQrStatus] = useState('');
+  const [branches, setBranches] = useState([]);
+  const [authForm, setAuthForm] = useState({ name: '', email: '', phone: '', password: '', password_confirmation: '', branch_id: '', terms_accepted: false, privacy_accepted: false, health_consent: false, ai_consent: false, progress_photo_consent: false, code: '' });
+  const liveMode = Boolean(authToken && !previewMode);
+
+  useEffect(() => { localStorage.setItem('rightweigh-member-state', JSON.stringify(state)); }, [state]);
+  useEffect(() => { localStorage.setItem('rightweigh-member-notifications', JSON.stringify(notifications)); }, [notifications]);
+  useEffect(() => { document.documentElement.dataset.memberTheme = state.theme; }, [state.theme]);
+  useEffect(() => { if (!toast) return; const timer = window.setTimeout(() => setToast(''), 2600); return () => clearTimeout(timer); }, [toast]);
+  useEffect(() => {
+    if (!authToken) { setAuthLoading(false); return; }
+    let mounted = true;
+    Promise.all([memberRequest('/api/v1/me'), memberRequest('/api/v1/member/dashboard')])
+      .then(async ([meResponse, dashboardResponse]) => {
+        if (!meResponse.ok || !dashboardResponse.ok) throw new Error('Your session expired. Sign in again.');
+        return Promise.all([meResponse.json(), dashboardResponse.json()]);
+      })
+      .then(([member, dashboard]) => { if (mounted) { setAuthMember(member); setApiDashboard(dashboard); } })
+      .catch(() => { if (mounted) { setAuthToken(false); } })
+      .finally(() => { if (mounted) setAuthLoading(false); });
+    return () => { mounted = false; };
+  }, [authToken]);
+  useEffect(() => {
+    if (openDialog !== 'qr' || !authToken || previewMode) { setQrCode(''); setQrStatus(''); return; }
+    let activeRequest = true;
+    setQrStatus('loading');
+    memberRequest('/api/v1/member/qr-token', { method: 'POST' })
+      .then(async response => { const result = await response.json(); if (!response.ok) throw new Error(result.message || 'A check-in pass is unavailable.'); return result; })
+      .then(result => QRCode.toDataURL(result.token, { width: 208, margin: 1, color: { dark: '#10141d', light: '#ffffff' } }))
+      .then(url => { if (activeRequest) { setQrCode(url); setQrStatus('ready'); } })
+      .catch(error => { if (activeRequest) { setQrCode(''); setQrStatus(error.message || 'A check-in pass is unavailable.'); } });
+    return () => { activeRequest = false; };
+  }, [openDialog, authToken, previewMode]);
+  useEffect(() => {
+    if (authMode !== 'register') return;
+    fetch('/api/v1/branches', { headers: { Accept: 'application/json' } }).then(response => response.ok ? response.json() : []).then(rows => setBranches(rows)).catch(() => setBranches([]));
+  }, [authMode]);
+  useEffect(() => {
+    const paths = { 'My Membership': ['memberships', '/api/v1/member/memberships'], 'Explore Membership Plans': ['plans', '/api/v1/member/plans'], Attendance: ['attendance', '/api/v1/member/attendance'] };
+    const request = paths[active];
+    if (!liveMode || !request) return;
+    let mounted = true;
+    setRecordsLoading(true);
+    memberRequest(request[1]).then(async response => { if (!response.ok) throw new Error('Member records are temporarily unavailable.'); return response.json(); })
+      .then(rows => { if (mounted) setMemberRecords(current => ({ ...current, [request[0]]: rows })); })
+      .catch(error => { if (mounted) notify(error.message); })
+      .finally(() => { if (mounted) setRecordsLoading(false); });
+    return () => { mounted = false; };
+  }, [active, liveMode]);
+  const notify = (text) => setToast(text);
+  const update = (key, value) => setState(current => ({ ...current, [key]: value }));
+  const unreadNotifications = notifications.filter(item => item.unread).length;
+  const markAllNotificationsRead = () => setNotifications(current => current.map(item => ({ ...item, unread: false })));
+  const openMemberNotification = id => {
+    setOpenNotification(current => current === id ? null : id);
+    setNotifications(current => current.map(item => item.id === id ? { ...item, unread: false } : item));
+  };
+  const memberName = authMember?.name || 'Sahil Kumar';
+  const hydrationLitres = liveMode ? (apiDashboard?.hydration_ml_today || 0) / 1000 : state.water;
+  const setConsent = async (type, granted) => {
+    if (authToken) {
+      try {
+        const response = await memberRequest('/api/v1/member/consents', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type, granted }) });
+        if (!response.ok) throw new Error('The consent preference could not be saved.');
+        setAuthMember(current => ({ ...current, consents: { ...current?.consents, [type]: granted } }));
+        notify('Your privacy choice was saved.');
+      } catch (error) { notify(error.message); }
+      return;
+    }
+    update(`consent_${type}`, granted); notify('Saved for this local preview.');
+  };
+  const visibleGroups = useMemo(() => navGroups.map(group => ({ ...group, items: group.items.filter(([name]) => name.toLowerCase().includes(search.toLowerCase())) })).filter(group => group.items.length), [search]);
+
+  const addWater = (event) => {
+    event.preventDefault();
+    const amount = Number(waterInput);
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 2) return notify('Enter an amount from 0.1 to 2 litres.');
+    if (authToken) {
+      memberRequest('/api/v1/member/hydration', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ millilitres: Math.round(amount * 1000) }) })
+        .then(async response => { if (!response.ok) throw new Error('Could not save your water entry.'); const dashboard = await memberRequest('/api/v1/member/dashboard').then(result => result.json()); setApiDashboard(dashboard); setWaterInput(''); notify('Water logged to your daily diary.'); })
+        .catch(error => notify(error.message));
+      return;
+    }
+    update('water', Math.min(5, +(state.water + amount).toFixed(1)));
+    setWaterInput('');
+    notify('Water logged to your daily diary.');
+  };
+
+  const finishWorkout = () => {
+    setWorkoutRunning(false);
+    update('workoutDone', true);
+    const week = [...state.weekly]; week[new Date().getDay() === 0 ? 6 : new Date().getDay() - 1] = 1;
+    update('weekly', week);
+    notify('Workout saved to your history. Nice work.');
+  };
+
+  const submitAuth = async event => {
+    event.preventDefault(); setAuthError(''); setAuthNotice(''); setAuthSubmitting(true);
+    const route = authMode === 'register' ? '/api/v1/auth/register' : authMode === 'verify' ? '/api/v1/auth/verify-email' : '/api/v1/auth/login';
+    const body = authMode === 'register' ? { ...authForm, branch_id: Number(authForm.branch_id), password_confirmation: authForm.password_confirmation } : authMode === 'verify' ? { email: authForm.email, code: authForm.code } : { login: authForm.email, password: authForm.password, device_name: 'Rightweigh member web' };
+    try {
+      const response = await memberRequest(route, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.message || Object.values(result.errors || {})[0]?.[0] || 'Please check your details and try again.');
+      if (authMode === 'register') { setDevelopmentOtp(result.development_code || ''); setAuthNotice(result.development_code ? 'Local demo code is ready below. In production, the code is sent to your email.' : 'Account created. Check your email for the six-digit verification code.'); setAuthMode('verify'); }
+      else if (authMode === 'verify') { setDevelopmentOtp(''); setAuthNotice('Email verified. You can sign in now.'); setAuthMode('login'); }
+      else { setAuthMember(result.member); setAuthToken(true); setAuthLoading(true); }
+    } catch (error) { setAuthError(error.message || 'Could not connect to the member service. Start npm run dev:member.'); }
+    finally { setAuthSubmitting(false); }
+  };
+
+  const signOut = async () => {
+    if (authToken) await memberRequest('/api/v1/auth/logout', { method: 'POST' }).catch(() => {});
+    setAuthToken(false); setAuthMember(null); setApiDashboard(null); setPreviewMode(false); setOpenDialog(''); setAuthMode('login');
+  };
+
+  const renderDashboard = () => <>
+    <div className="member-welcome"><div><span className="member-kicker">{today} <i/> YOUR RIGHTWEIGH SPACE</span><h1>Good afternoon, <em>{memberName.split(' ')[0]}.</em></h1><p>Small steps add up. Here’s what’s moving with you today.</p></div><button className="member-checkin" onClick={() => setOpenDialog('qr')}><span className="qr-mini">▦</span><span><b>Check in at your club</b><small>Open your digital pass</small></span><ArrowRight size={17}/></button></div>
+    <section className="member-membership-strip"><div className="membership-icon"><Activity size={20}/></div><div className="membership-main"><span>YOUR MEMBERSHIP <i className="active-pill">{liveMode ? (apiDashboard?.membership?.status || 'NO PLAN') : 'ACTIVE'}</i></span><strong>{liveMode ? (apiDashboard?.membership?.plan_name || 'No active plan') : 'Move More'} <small>· {liveMode ? 'Your home club' : 'Central Club'}</small></strong></div><div className="membership-expiry"><small>{liveMode ? 'MEMBERSHIP' : 'RENEWS ON'}</small><b>{liveMode ? (apiDashboard?.membership?.expires_on || 'Not set') : '12 Jan 2027'}</b></div><div className="membership-visits"><small>THIS MONTH</small><b>{liveMode ? String(apiDashboard?.attendance_this_month || 0).padStart(2, '0') : '08'} <span>{liveMode ? 'visits' : '/ 16 visits'}</span></b></div><button aria-label="View membership" onClick={() => setActive('My Membership')}><ArrowRight size={18}/></button></section>
+    <div className="member-grid member-grid-main">
+      <section className="member-card workout-card"><div className="member-card-head"><div><span className="member-kicker">TODAY’S PLAN</span><h2>{liveMode ? 'No workout assigned.' : state.workoutDone ? 'Session complete.' : 'Strength foundations'}</h2></div><button className="icon-button" aria-label="More workout options"><MoreHorizontal size={20}/></button></div>{liveMode ? <div className="member-empty-state"><Dumbbell size={20}/><span>Your coach has not added a workout plan yet.</span></div> : <><div className="workout-meta"><span><Clock3 size={14}/> 42 min</span><span><Dumbbell size={14}/> 5 movements</span><span className="plan-tag">COACH APPROVED</span></div><div className="exercise-list">{[['Goblet squat','3 × 10','DB · 8 kg'],['Seated row','3 × 12','MODERATE'],['Incline press','3 × 10','DB · 6 kg']].map(([name,sets,load],index)=><div className="exercise-row" key={name}><span className="exercise-number">0{index+1}</span><span className="exercise-name"><b>{name}</b><small>{sets}</small></span><span className="exercise-load">{load}</span><span className={`exercise-state ${state.workoutDone ? 'completed' : ''}`}>{state.workoutDone ? <Check size={15}/> : <ArrowRight size={15}/>}</span></div>)}</div></>}<button className="member-primary" disabled={liveMode} onClick={() => state.workoutDone ? setActive('Workout History') : setWorkoutRunning(true)}>{liveMode ? 'Ask your coach about a plan' : state.workoutDone ? 'View session summary' : 'Start today’s workout'} <ArrowRight size={16}/></button></section>
+      <section className="member-card consistency-card"><div className="member-card-head"><div><span className="member-kicker">YOUR ROUTINE</span><h2>Consistency, not perfection.</h2></div>{!liveMode && <span className="consistency-badge"><Flame size={14}/> 4 week streak</span>}</div><div className="consistency-body"><Ring value={liveMode ? Math.min((apiDashboard?.workout_sessions_this_week || 0) * 25, 100) : 72} label={liveMode ? 'this week' : 'monthly goal'}/>{liveMode ? <div className="member-live-stat"><b>{apiDashboard?.workout_sessions_this_week || 0} sessions</b><span>completed this week</span></div> : <div className="week-chart"><div className="week-chart-head"><b>This week</b><span>3 of 4 sessions</span></div><div className="week-bars">{state.weekly.map((done,index)=><div className="week-day" key={index}><span className={done ? 'bar-done' : index === new Date().getDay()-1 ? 'bar-today' : ''} style={{ height: done ? `${42 + index % 3 * 12}px` : '20px' }}>{done ? <Check size={12}/> : ''}</span><small>{['M','T','W','T','F','S','S'][index]}</small></div>)}</div></div>}</div><p className="muted-note"><Sparkles size={14}/> {liveMode ? 'Your recorded sessions appear here.' : 'You’ve shown up 3 times this week. That’s progress.'}</p></section>
+      <section className="member-card hydration-card"><div className="member-card-head"><div><span className="member-kicker">DAILY HYDRATION</span><h2>Stay topped up.</h2></div><div className="water-symbol"><Droplets size={19}/></div></div><div className="water-total"><strong>{hydrationLitres.toFixed(1)}</strong><span>/ 2.5 L<br/><small>logged today</small></span><div className="water-progress"><i style={{ width: `${Math.min(hydrationLitres / 2.5 * 100, 100)}%` }}/></div></div><form className="water-add" onSubmit={addWater}><input inputMode="decimal" aria-label="Water amount in litres" placeholder="Amount in litres" value={waterInput} onChange={e => setWaterInput(e.target.value)}/><button aria-label="Log water"><Plus size={17}/></button></form></section>
+      <section className="member-card next-up-card"><div className="member-card-head"><div><span className="member-kicker">NEXT UP</span><h2>A little time for you.</h2></div><button className="text-button" onClick={() => setActive('Booking Calendar')}>See calendar <ArrowRight size={14}/></button></div>{liveMode ? <div className="member-empty-state"><CalendarDays size={18}/><span>You have no upcoming bookings.</span></div> : <><div className="booking-item"><div className="booking-date"><b>10</b><small>DEC</small></div><div><strong>Move with intention</strong><span>Group class · Reformer studio</span></div><span className="booking-time">6:30 PM</span></div><div className="booking-item"><div className="booking-date muted-date"><b>12</b><small>DEC</small></div><div><strong>Coach check-in</strong><span>Priya Shah · Personal training</span></div><span className="booking-time">9:00 AM</span></div></>}</section>
+    </div>
+    <div className="member-bottom-grid"><section className="member-card trainer-card"><div className="trainer-avatar">PS</div><div className="trainer-content"><span className="member-kicker">YOUR COACH</span><strong>Priya Shah</strong><span>Strength & movement coach</span></div><button className="outline-button" onClick={() => setActive('My Trainer')}><MessageCircle size={15}/> Message</button></section><section className="member-card announcement-card"><span className="announcement-dot"/><div><span className="member-kicker">FROM CENTRAL CLUB · 2H AGO</span><strong>Holiday timetable is here</strong><p>Plan your festive workouts. A few class times have shifted from 24 Dec.</p></div><button aria-label="Read announcement" onClick={() => setActive('Messages')}><ArrowRight size={17}/></button></section></div>
+  </>;
+
+  const renderModule = () => {
+    if (active === 'Dashboard') return renderDashboard();
+    if (['My Membership', 'Explore Membership Plans', 'Attendance'].includes(active)) {
+      const title = active === 'My Membership' ? 'Your membership, at a glance.' : active === 'Explore Membership Plans' ? 'Choose how you want to move.' : 'Your club visits.';
+      const intro = active === 'Attendance' ? 'Only visits recorded against your member account appear here.' : 'Plan terms and membership records come from your home club account.';
+      const rows = active === 'My Membership' ? memberRecords.memberships : active === 'Explore Membership Plans' ? memberRecords.plans : memberRecords.attendance;
+      const preview = !liveMode && active === 'My Membership' ? [{ plan_name: 'Move More · Local preview', status: 'active', starts_on: '2026-11-24', expires_on: '2027-01-08', price_paise: 149900, currency: 'INR', validity_days: 30, visit_limit: 16, personal_training_credits: 0 }] : [];
+      return <section className="module-view"><span className="member-kicker">RIGHTWEIGH MEMBER PORTAL / {active.toUpperCase()}</span><h1>{title}</h1><p className="module-intro">{intro}</p>{recordsLoading ? <div className="member-card module-card"><p>Loading your club records…</p></div> : rows.length || preview.length ? <div className="member-record-list">{(rows.length ? rows : preview).map((item, index) => <article className="member-card member-record-card" key={item.id || `${active}-${index}`}><div className="member-record-top"><span className="member-kicker">{active === 'Attendance' ? 'CLUB VISIT' : active === 'Explore Membership Plans' ? 'AVAILABLE PLAN' : 'MEMBERSHIP RECORD'}</span>{item.status && <i className={`active-pill ${item.status !== 'active' ? 'status-muted' : ''}`}>{item.status.replaceAll('_', ' ')}</i>}</div><h2>{item.plan_name || item.name || item.result?.replaceAll('_', ' ')}</h2>{active === 'Attendance' ? <p>{new Date(item.checked_in_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })} · {item.source?.replaceAll('_', ' ')}</p> : <><p>{item.description || `${item.validity_days || '—'} day plan · ${item.visit_limit ? `${item.visit_limit} visits` : 'Flexible visits'} · ${item.personal_training_credits || 0} coaching credits`}</p><div className="member-record-meta">{item.starts_on && <span>Started <b>{item.starts_on}</b></span>}{item.expires_on && <span>Valid through <b>{item.expires_on}</b></span>}{item.price_paise != null && <span>Plan price <b>{new Intl.NumberFormat('en-IN', { style: 'currency', currency: item.currency || 'INR', maximumFractionDigits: 0 }).format(item.price_paise / 100)}</b></span>}</div>{active === 'Explore Membership Plans' && <small className="module-intro">Online purchase is unavailable until the verified payment service is configured. Contact your club to enroll.</small>}</>}</article>)}</div> : <div className="member-card module-card"><span className="module-icon"><Activity size={22}/></span><h2>{active === 'Attendance' ? 'No visits recorded yet' : active === 'My Membership' ? 'No membership on this account' : 'No plans available right now'}</h2><p>{active === 'Attendance' ? 'Your check-in history will appear after a club visit is recorded.' : active === 'My Membership' ? 'Ask your home club about available options.' : 'Your home club has not published any plans yet.'}</p></div>}</section>;
+    }
+    const copy = {
+      'My Workout': ['Move at your pace.', 'Your coach-approved plan and workout history, together.'],
+      'Exercise Library': ['Find your movement.', 'Explore guided exercise instructions and approved alternatives.'],
+      'Workout History': ['Look how far you’ve come.', 'Completed sessions and personal training notes.'],
+      'Nutrition & Meals': ['A little fuel goes a long way.', 'Your meal plan and nutrition notes from your coach.'],
+      'Food Diary': ['Notice what works for you.', 'Keep a private record of meals and how you feel.'],
+      'Hydration': ['One glass at a time.', 'Your hydration log is saved to your member profile.'],
+      'My Progress': ['Progress is personal.', 'Track the milestones that matter to you.'],
+      'My Trainer': ['Your people, your progress.', 'Meet your coach and keep your training conversations close.'],
+      'Group Classes': ['Find your kind of movement.', 'Explore upcoming classes at your home club.'],
+      'Booking Calendar': ['Make time for you.', 'Your upcoming sessions and class bookings.'],
+      Attendance: ['Every visit counts.', 'Your club check-ins and visit history.'],
+      'My Membership': ['Your membership, your way.', 'Review your plan, visit allowance, and membership requests.'],
+      'Digital Card': ['Your club pass.', 'A short-lived check-in token is generated when connected to the member API.'],
+      Payments: ['Clear and in one place.', 'Review verified payments, invoices, and receipts.'],
+      Messages: ['Stay connected.', 'Messages from your club team and coach.'],
+      'Help & Support': ['We’re here to help.', 'Send a question to the Central Club team.'],
+      'Profile & Settings': ['Your details, in your hands.', 'Manage account settings and privacy choices.'],
+    }[active] || ['Your Rightweigh space.', 'Member services for your next step.'];
+    return <section className="module-view"><span className="member-kicker">RIGHTWEIGH MEMBER PORTAL / {active.toUpperCase()}</span><h1>{copy[0]}</h1><p className="module-intro">{copy[1]}</p><div className="member-card module-card"><span className="module-icon"><Activity size={22}/></span><h2>{active === 'Profile & Settings' ? 'Account preferences' : `Your ${active.toLowerCase()}`}</h2><p>{active === 'Profile & Settings' ? 'Your contact details, password, notification preferences, and separate consent settings are managed here.' : 'Connect this module to the secure member service to load your current information.'}</p>{active === 'Profile & Settings' ? <><label className="setting-row"><span><b>Dark appearance</b><small>Use a low-light member dashboard</small></span><input type="checkbox" checked={state.theme === 'dark'} onChange={e => update('theme', e.target.checked ? 'dark' : 'light')}/></label>{[['health','Fitness assessment information'],['ai','AI-assisted training suggestions'],['progress_photo','Progress photo storage']].map(([type,label])=><label className="setting-row" key={type}><span><b>{label}</b><small>Optional · can be changed at any time</small></span><input type="checkbox" checked={liveMode ? Boolean(authMember?.consents?.[type]) : Boolean(state[`consent_${type}`])} onChange={e => setConsent(type, e.target.checked)}/></label>)}</> : <button className="member-primary" onClick={() => active === 'Digital Card' ? setOpenDialog('qr') : active.includes('Workout') ? setWorkoutRunning(true) : active === 'Hydration' ? document.querySelector('.water-add input')?.focus() : setOpenDialog(active === 'Help & Support' ? 'support' : 'action')}>{active === 'Digital Card' ? 'Open check-in pass' : active.includes('Workout') ? 'Start workout' : active === 'Help & Support' ? 'Contact support' : 'View my details'} <ArrowRight size={16}/></button>}</div></section>;
+  };
+
+  const authField = (key, value) => setAuthForm(current => ({ ...current, [key]: value }));
+  const renderAuth = () => <div className="member-auth-screen"><div className="auth-decoration auth-decoration-one"/><div className="auth-decoration auth-decoration-two"/><div className="auth-orbit auth-orbit-one"/><div className="auth-orbit auth-orbit-two"/><div className="auth-layout"><section className="auth-story"><a className="auth-logo" href="/"><img src="/rightweigh-logo.png" alt="Rightweigh — Move, Lift, Transform"/></a><span className="member-kicker"><i/> YOUR SPACE TO MOVE</span><h1>Progress<br/>looks good<br/><em>on you.</em></h1><p>One place for your training, club visits and the small wins along the way.</p><div className="auth-story-footer"><span><ShieldCheck size={15}/> Your member information stays private</span><span>MOVE · LIFT · TRANSFORM</span></div><div className="auth-motion-stage" aria-hidden="true"><div className="motion-ring motion-ring-a"/><div className="motion-ring motion-ring-b"/><div className="motion-ring motion-ring-c"/><div className="motion-core"><span>RW</span><i/></div><small className="motion-label motion-label-top">MOVE WITH PURPOSE</small><small className="motion-label motion-label-bottom">01 / SHOW UP</small></div></section><section className="auth-panel"><div className="auth-panel-depth" aria-hidden="true"/><div className="auth-panel-head"><span className="member-kicker">RIGHTWEIGH MEMBER SPACE</span><h2>{authMode === 'register' ? 'Make a little room.' : authMode === 'verify' ? 'Check your inbox.' : 'Good to see you.'}</h2><p>{authMode === 'register' ? 'Create your member account to get started.' : authMode === 'verify' ? 'Enter the six-digit code sent to your email address.' : 'Sign in and pick up where you left off.'}</p></div><form className="member-auth-form" onSubmit={submitAuth}>
+    {authMode === 'register' && <><label>Full name<input autoComplete="name" value={authForm.name} onChange={e => authField('name', e.target.value)} required minLength={2}/></label><div className="auth-two-fields"><label>Email address<input type="email" autoComplete="email" value={authForm.email} onChange={e => authField('email', e.target.value)} required/></label><label>Mobile number<input type="tel" autoComplete="tel" value={authForm.phone} onChange={e => authField('phone', e.target.value)} required/></label></div><label>Home club<select required value={authForm.branch_id} onChange={e => authField('branch_id', e.target.value)}><option value="">Choose a club</option>{branches.map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label></>}
+    {authMode === 'login' && <><label>Email or phone<input type="text" autoComplete="username" value={authForm.email} onChange={e => authField('email', e.target.value)} required/></label><label>Password<input type="password" autoComplete="current-password" value={authForm.password} onChange={e => authField('password', e.target.value)} required/></label></>}
+    {authMode === 'register' && <><label>Create password<input type="password" autoComplete="new-password" value={authForm.password} onChange={e => authField('password', e.target.value)} required minLength={10}/></label><label>Confirm password<input type="password" autoComplete="new-password" value={authForm.password_confirmation} onChange={e => authField('password_confirmation', e.target.value)} required minLength={10}/></label></>}
+    {authMode === 'verify' && <><label>Verification code<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={authForm.code} onChange={e => authField('code', e.target.value.replace(/\D/g, '').slice(0, 6))} required pattern="[0-9]{6}"/></label>{developmentOtp && <div className="auth-dev-otp" role="status"><span><i/> LOCAL DEMO OTP <small>Expires in 10 minutes</small></span><strong>{developmentOtp}</strong><button type="button" onClick={async () => { try { await navigator.clipboard.writeText(developmentOtp); setAuthNotice('Demo code copied.'); } catch { setAuthNotice('Select and copy the demo code above.'); } }}>Copy code</button></div>}<button type="button" className="auth-resend" onClick={async () => { setAuthError(''); try { const response = await memberRequest('/api/v1/auth/verification-code', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: authForm.email }) }); const result = await response.json(); if (!response.ok) throw new Error(result.message); setDevelopmentOtp(result.development_code || ''); setAuthNotice(result.development_code ? 'A fresh local demo code is ready below.' : result.message); } catch (error) { setAuthError(error.message || 'Could not send a new code.'); } }}>Send a new code</button></>}
+    {authMode === 'register' && <div className="consent-list"><label><input type="checkbox" checked={authForm.terms_accepted} onChange={e => authField('terms_accepted', e.target.checked)} required/><span>I accept the terms of membership.</span></label><label><input type="checkbox" checked={authForm.privacy_accepted} onChange={e => authField('privacy_accepted', e.target.checked)} required/><span>I have read the privacy notice.</span></label><span className="consent-separator">Optional choices · not required for membership</span>{[['health_consent','Fitness assessment and health information'],['ai_consent','AI-assisted training suggestions'],['progress_photo_consent','Progress photo storage']].map(([key,label])=><label key={key}><input type="checkbox" checked={authForm[key]} onChange={e => authField(key, e.target.checked)}/><span>{label}</span></label>)}</div>}
+    {authError && <p className="auth-error" role="alert">{authError}</p>}{authNotice && <p className="auth-notice" role="status">{authNotice}</p>}
+    <button className="member-primary auth-submit" disabled={authSubmitting}>{authSubmitting ? 'Please wait…' : authMode === 'register' ? 'Create member account' : authMode === 'verify' ? 'Verify email address' : 'Sign in'} <ArrowRight size={16}/></button>
+  </form><div className="auth-switch">{authMode === 'login' ? <span>New to Rightweigh? <button onClick={() => { setAuthError(''); setAuthNotice(''); setDevelopmentOtp(''); setAuthMode('register'); }}>Create account</button></span> : <span>Already have an account? <button onClick={() => { setAuthError(''); setAuthNotice(''); setDevelopmentOtp(''); setAuthMode('login'); }}>Sign in</button></span>}{authMode === 'verify' && <button className="auth-back" onClick={() => { setDevelopmentOtp(''); setAuthMode('register'); }}>Back to registration</button>}</div><button className="demo-link" onClick={() => { setAuthError(''); setPreviewMode(true); }}>Explore the local preview <ArrowRight size={14}/></button></section></div><div className="auth-bottom"><span>RIGHTWEIGH · MEMBER SERVICES</span><span>SECURE MEMBER ACCESS</span></div></div>;
+
+  if (authLoading && !previewMode) return <div className="member-auth-loading"><img src="/rightweigh-logo.png" alt=""/><span>Opening your member space…</span></div>;
+  if (!previewMode && !authToken) return renderAuth();
+
+  return <div className={`member-app ${state.theme === 'light' ? 'member-light' : ''}`}>
+    <aside className={`member-sidebar ${menuOpen ? 'sidebar-open' : ''} ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}><a className="member-brand" href="/" aria-label="Rightweigh public site"><img src="/rightweigh-logo.png" alt="Rightweigh"/><span>MEMBER SPACE</span></a><div className="member-club"><span className="club-mark">C</span><span><b>{liveMode ? (authMember?.branch_name || 'Home club') : 'Central Club'}</b><small>Home club</small></span><ChevronDown size={15}/></div><label className="member-search"><Activity size={15}/><input placeholder="Search menu" value={search} onChange={e => setSearch(e.target.value)}/><kbd>/</kbd></label><nav aria-label="Member navigation" className="member-nav">{visibleGroups.map(group=><div className="member-nav-group" key={group.label}><span className="member-nav-heading">{group.label}</span>{group.items.map(([name,Icon])=><button key={name} title={name} aria-label={name} className={active === name ? 'active' : ''} onClick={() => { setActive(name); setMenuOpen(false); }}><Icon size={17}/><span>{name}</span>{name === 'Messages' && <i className="unread-badge">2</i>}</button>)}</div>)}</nav><div className="member-sidebar-foot"><div className="help-card"><CircleHelp size={17}/><span><b>Need a hand?</b><small>We’re happy to help.</small></span><ArrowRight size={14}/></div><button className="member-logout" onClick={() => setOpenDialog('logout')}><LogOut size={16}/> Sign out</button><button className="member-profile-mini" onClick={() => setActive('Profile & Settings')}><div className="profile-initials">{memberName.split(' ').map(part => part[0]).join('').slice(0,2)}</div><span><b>{memberName}</b><small>{liveMode ? 'Member account' : 'Local preview profile'}</small></span><MoreHorizontal size={17}/></button></div></aside>
+    <div className="member-main"><header className="member-topbar"><button className="member-sidebar-toggle" aria-label={window.matchMedia('(max-width: 740px)').matches ? (menuOpen ? 'Close member menu' : 'Open member menu') : (sidebarCollapsed ? 'Expand member menu' : 'Collapse member menu')} title={window.matchMedia('(max-width: 740px)').matches ? (menuOpen ? 'Close menu' : 'Open menu') : (sidebarCollapsed ? 'Expand menu' : 'Collapse menu')} onClick={() => window.matchMedia('(max-width: 740px)').matches ? setMenuOpen(!menuOpen) : setSidebarCollapsed(!sidebarCollapsed)}>{window.matchMedia('(max-width: 740px)').matches ? (menuOpen ? <X size={20}/> : <Menu size={20}/>) : (sidebarCollapsed ? <PanelLeftOpen size={19}/> : <PanelLeftClose size={19}/>)}<span>Menu</span></button><div className="breadcrumbs"><span>Member space</span><i>/</i><b>{active}</b></div><div className="topbar-actions"><span className="topbar-branch"><span/> {liveMode ? 'Your home club' : 'Central Club'}</span><div className="notification-wrap"><button className="topbar-icon notification-trigger" aria-label={`Notifications${unreadNotifications ? `, ${unreadNotifications} unread` : ''}`} aria-expanded={notificationsOpen} onClick={() => setNotificationsOpen(value => !value)}><Bell size={18}/>{unreadNotifications > 0 && <i/>}</button>{notificationsOpen && <section className="notification-panel" aria-label="Notifications"><header><div><strong>Notifications</strong><small>{unreadNotifications ? `${unreadNotifications} unread` : 'You’re all caught up'}</small></div><button onClick={markAllNotificationsRead} disabled={!unreadNotifications}>Mark all as read</button></header><div className="notification-list">{notifications.length ? notifications.map(item => <article className={`notification-item ${item.unread ? 'is-unread' : ''} ${openNotification === item.id ? 'is-open' : ''}`} key={item.id}><button onClick={() => openMemberNotification(item.id)} aria-expanded={openNotification === item.id}><span className="notification-dot"/><span className="notification-copy"><strong>{item.title}</strong><small>{item.time}</small></span><ChevronDown size={15}/></button>{openNotification === item.id && <p>{item.message}</p>}</article>) : <p className="notifications-empty">No notifications yet. New club updates will appear here.</p>}</div><footer>{notifications.length} updates for your member space</footer></section>}</div><button className="theme-toggle" aria-label={state.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} title={state.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} onClick={() => update('theme', state.theme === 'dark' ? 'light' : 'dark')}>{state.theme === 'dark' ? <Sun size={17}/> : <Moon size={17}/>}<span>{state.theme === 'dark' ? 'Light' : 'Dark'}</span></button><button className="topbar-user" onClick={() => setActive('Profile & Settings')}><span>{memberName.split(' ').map(part => part[0]).join('').slice(0,2)}</span><ChevronDown size={14}/></button></div></header><main className="member-content">{renderModule()}</main><footer className="member-footer"><span>RIGHTWEIGH · MOVE · LIFT · TRANSFORM</span><span>{liveMode ? 'Secure member account · Live API data' : 'Local member preview · Member data remains on this device'}</span></footer></div>
+    {workoutRunning && <div className="member-overlay" role="dialog" aria-modal="true" aria-labelledby="workout-title"><div className="workout-dialog"><button className="dialog-close" aria-label="Close workout" onClick={() => setWorkoutRunning(false)}><X size={20}/></button><span className="member-kicker">YOUR SESSION · 01 / 05</span><div className="workout-live-icon"><Dumbbell size={26}/></div><h2 id="workout-title">Goblet squat</h2><p>3 sets · 10 reps · 60 sec rest</p><div className="workout-log-fields"><label>Repetitions<input type="number" min="0" defaultValue="10"/></label><label>Load (kg)<input type="number" min="0" step="0.5" defaultValue="8"/></label></div><div className="workout-dialog-actions"><button className="outline-button" onClick={() => notify('Rest timer started · 60 seconds')}>Start rest timer</button><button className="member-primary" onClick={finishWorkout}>Finish session <Check size={16}/></button></div><button className="discomfort-link" onClick={() => notify('Coach notified about your discomfort report.')}>Report discomfort</button></div></div>}
+    {!!openDialog && <div className="member-overlay" role="dialog" aria-modal="true" aria-labelledby="dialog-title" onClick={() => setOpenDialog('')}><div className="workout-dialog small-dialog" onClick={e => e.stopPropagation()}><button className="dialog-close" aria-label="Close" onClick={() => setOpenDialog('')}><X size={20}/></button><span className="member-kicker">RIGHTWEIGH MEMBER SERVICES</span><h2 id="dialog-title">{openDialog === 'qr' ? 'Club check-in' : openDialog === 'support' ? 'Talk to our team' : openDialog === 'logout' ? 'Sign out of this account?' : 'Member service'}</h2>{openDialog === 'qr' ? <>{liveMode ? <><p>Your short-lived check-in pass is issued by the member API. It expires automatically and can only be used once at your home club.</p>{qrCode ? <div className="qr-image-wrap"><img src={qrCode} alt="Time-limited Rightweigh club entry QR code"/><span>EXPIRES AFTER 90 SECONDS · ONE USE</span></div> : <div className={`qr-placeholder ${qrStatus === 'loading' ? 'qr-loading' : ''}`}><ShieldCheck size={27}/><span>{qrStatus === 'loading' ? 'REQUESTING SECURE PASS…' : qrStatus || 'SECURE PASS UNAVAILABLE'}</span></div>}</> : <><p>Your secure, time-limited check-in pass appears here when the member API is connected. This local preview does not issue a valid access QR.</p><div className="qr-placeholder"><ShieldCheck size={27}/><span>SECURE PASS<br/>API CONNECTION REQUIRED</span></div></>}</> : openDialog === 'support' ? <form onSubmit={e => { e.preventDefault(); setOpenDialog(''); setMessage(''); notify('Your message was saved in this local preview.'); }}><textarea aria-label="Message to support" placeholder="How can we help?" value={message} onChange={e => setMessage(e.target.value)} required/><button className="member-primary">Send to support <ArrowRight size={16}/></button></form> : openDialog === 'logout' ? <><p>End your current member session on this device?</p><button className="member-primary" onClick={signOut}>Sign out <LogOut size={15}/></button></> : <p>This member action is not available yet.</p>}<button className="dialog-secondary" onClick={() => setOpenDialog('')}>{openDialog === 'logout' ? 'Stay signed in' : 'Close'}</button></div></div>}
+    {toast && <div className="member-toast" role="status"><Check size={16}/>{toast}</div>}
+  </div>;
+}

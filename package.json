@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "concurrently \"npm:server\" \"npm:client\"",
+    "dev:member": "concurrently \"npm:client\" \"npm:member-api\"",
+    "member-api": "powershell -NoProfile -ExecutionPolicy Bypass -File member-api/dev.ps1",
     "client": "vite --host 0.0.0.0",
     "server": "node server/index.js",
     "build": "vite build",
@@ -16,6 +18,7 @@
     "express": "^4.21.2",
     "lucide-react": "^0.468.0",
     "pg": "^8.23.1",
+    "qrcode": "^1.5.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
