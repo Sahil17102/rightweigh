@@ -43,7 +43,7 @@ const navMenus = {
 };
 
 function Brand({ light = false }) {
-  return <a className={`brand ${light ? 'brand-light' : ''}`} href="/" aria-label="Rightweigh home"><img className="brand-logo" src="/rightweigh-logo.svg" alt="Rightweigh — Move, Lift, Transform"/></a>;
+  return <a className={`brand ${light ? 'brand-light' : ''}`} href="/" aria-label="Rightweigh home"><img className="brand-logo" src="/rightweigh-logo.png" alt="Rightweigh — Move, Lift, Transform"/></a>;
 }
 
 function App() {
