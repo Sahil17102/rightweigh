@@ -176,7 +176,7 @@ body:has(.landing-page) .review-card footer>b{font-size:11px;color:#ed1744}
   body:has(.landing-page) .hero-actions{gap:14px;flex-wrap:wrap}
   body:has(.landing-page) .hero-actions .button-lime{padding:15px 18px}
   body:has(.landing-page) .hero-side,body:has(.landing-page) .hero-stamp{display:none}
-  body:has(.landing-page) .hero-note{top:auto;bottom:72px;left:8%;font-size:9px}
+  body:has(.landing-page) .hero-note{display:none}
   body:has(.landing-page) .scroll-cue{bottom:25px;left:8%;font-size:7px}
   body:has(.landing-page) .hero-slides{right:8%;bottom:27px}
 }
