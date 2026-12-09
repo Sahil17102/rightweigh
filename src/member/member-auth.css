@@ -71,3 +71,35 @@
 @media(max-width:900px){.auth-layout{gap:42px}.auth-motion-stage{right:-14%;opacity:.42}}
 @media(max-width:740px){.member-auth-screen{padding:20px 16px 14px}.auth-layout{width:min(560px,100%);gap:25px}.auth-story{min-height:0}.auth-logo img{width:64px;height:64px}.auth-logo{margin:0}.auth-story h1{font-size:clamp(36px,8vw,48px)}.auth-story>p{display:none}.auth-motion-stage{right:-22%;top:-38%;width:220px;opacity:.25}.auth-panel{padding:27px 23px 22px}.auth-panel-head h2{font-size:24px}.auth-panel-head p{font-size:12px}.member-auth-form{gap:14px}.member-auth-form input:not([type=checkbox]),.member-auth-form select{height:46px}.auth-two-fields{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.auth-motion-stage,.motion-core,.motion-ring{animation:none!important;transition:none!important}}
+
+/* Keep the member auth experience inside the viewport and split registration into two short steps. */
+.member-auth-screen{box-sizing:border-box;height:100svh;min-height:620px;overflow:hidden;display:grid;grid-template-rows:minmax(0,1fr) auto;padding-block:clamp(16px,3vh,30px) 14px}
+.auth-layout{box-sizing:border-box;min-height:0;height:100%;align-content:center;gap:clamp(28px,5vw,72px)}
+.auth-story{min-height:0;padding:0;position:relative}
+.auth-logo img{object-fit:contain;background:#fff;padding:5px;box-sizing:border-box}
+.auth-panel{max-height:calc(100svh - 72px);overflow:auto;scrollbar-width:thin;scrollbar-color:#3a4655 transparent}
+.auth-registration .auth-story h1{font-size:clamp(48px,5vw,66px);margin:15px 0 11px}
+.auth-registration .auth-logo{margin-bottom:28px}
+.auth-registration .auth-story-footer{margin-top:30px}
+.auth-registration .auth-motion-stage{width:clamp(190px,24vw,280px);height:clamp(190px,24vw,280px);right:-3%;bottom:2%;opacity:.78}
+.auth-panel-head{margin-bottom:16px}
+.auth-step-indicator{display:flex;align-items:center;gap:10px;margin-top:16px;color:#768396;font-size:9px;letter-spacing:.08em}
+.auth-step-indicator>span{display:flex;align-items:center;gap:7px}
+.auth-step-indicator b{font-weight:600;letter-spacing:0}
+.auth-step-indicator>span.is-current{color:#d9f18a}
+.auth-step-indicator>span.is-done{color:#a7cf4a}
+.auth-step-indicator>i{width:34px;height:1px;background:#35404d}
+.auth-registration .auth-panel{max-width:510px;padding:clamp(23px,2.4vw,32px)}
+.auth-registration .member-auth-form{gap:11px}
+.auth-registration .member-auth-form>label,.auth-registration .auth-two-fields label{font-size:10px;gap:5px}
+.auth-registration .member-auth-form input:not([type=checkbox]),.auth-registration .member-auth-form select{height:42px;font-size:12px}
+.auth-registration .consent-list{grid-template-columns:1fr 1fr;gap:7px 12px;padding:6px 0 0}
+.auth-registration .consent-list>label{font-size:9px}
+.auth-registration .consent-separator{grid-column:1/-1}
+.auth-step-back{justify-self:start;font-size:10px}
+.auth-registration .auth-switch{margin-top:12px;padding-top:10px}
+.auth-logo img,.member-auth-loading img{object-fit:contain;background:#fff}
+.rw-admin-brand img{width:58px;height:58px;padding:3px;box-sizing:border-box}
+@media(max-height:760px) and (min-width:741px){.member-auth-screen{min-height:0;padding-block:10px 8px}.auth-layout{gap:26px}.auth-story h1{font-size:54px;margin:12px 0}.auth-logo{margin-bottom:18px}.auth-logo img{width:84px;height:84px}.auth-story-footer{margin-top:20px}.auth-registration .auth-story h1{font-size:47px}.auth-registration .auth-logo{margin-bottom:14px}.auth-registration .auth-panel{padding:18px 22px}.auth-panel-head{margin-bottom:10px}.auth-step-indicator{margin-top:10px}.auth-registration .member-auth-form{gap:8px}.auth-registration .member-auth-form input:not([type=checkbox]),.auth-registration .member-auth-form select{height:37px}.auth-registration .consent-list{gap:5px 10px}}
+@media(max-width:740px){.member-auth-screen{height:100svh;min-height:0;padding:12px 14px 10px;grid-template-rows:minmax(0,1fr) auto}.auth-layout{height:100%;min-height:0;grid-template-columns:1fr;gap:14px;align-content:center}.auth-story{display:grid;grid-template-columns:54px 1fr;column-gap:10px;align-items:center}.auth-logo{grid-row:1/3!important;margin:0!important}.auth-logo img{width:52px;height:52px}.auth-story h1{font-size:29px;line-height:1;margin:3px 0 0}.auth-story>.member-kicker{font-size:8px}.auth-story>p,.auth-story-footer,.auth-motion-stage{display:none}.auth-panel,.auth-registration .auth-panel{max-width:100%;max-height:none;overflow:visible;padding:18px 17px 15px}.auth-panel-head{margin-bottom:11px}.auth-panel-head h2{font-size:21px;margin:6px 0 4px}.auth-panel-head p{font-size:11px}.member-auth-form,.auth-registration .member-auth-form{gap:9px}.member-auth-form>label,.auth-two-fields label,.auth-registration .member-auth-form>label,.auth-registration .auth-two-fields label{font-size:10px}.member-auth-form input:not([type=checkbox]),.member-auth-form select,.auth-registration .member-auth-form input:not([type=checkbox]),.auth-registration .member-auth-form select{height:38px;font-size:12px}.auth-two-fields{grid-template-columns:1fr 1fr;gap:8px}.consent-list,.auth-registration .consent-list{gap:5px 8px;padding-top:4px}.consent-list>label,.auth-registration .consent-list>label{font-size:8px}.auth-step-indicator{margin-top:10px}.auth-submit{min-height:40px}.auth-switch{margin-top:11px;padding-top:9px}.auth-bottom{font-size:6px}}
+@media(max-width:390px){.auth-two-fields{grid-template-columns:1fr}.auth-registration .consent-list{grid-template-columns:1fr}.auth-registration .consent-separator{grid-column:auto}.auth-registration .auth-panel{padding:15px 14px}.auth-step-indicator{gap:6px;font-size:8px}.auth-step-indicator>i{width:20px}}

@@ -202,3 +202,4 @@
   .rw-admin-sidebar.is-collapsed .rw-branch-select,.rw-admin-sidebar.is-collapsed .rw-admin-search,.rw-admin-sidebar.is-collapsed .rw-admin-nav button,.rw-admin-sidebar.is-collapsed .rw-help-card,.rw-admin-sidebar.is-collapsed .rw-admin-user { justify-content:flex-start; padding-inline:10px; }
   .rw-admin-sidebar.is-collapsed .rw-branch-select { height:auto; }
 }
+.rw-admin-brand img{width:58px;height:58px;object-fit:contain;padding:3px;box-sizing:border-box;border-radius:10px;background:#fff}

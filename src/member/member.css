@@ -52,3 +52,4 @@
 .member-app.sidebar-auto .member-sidebar:not(.sidebar-collapsed) { width:256px; box-shadow:18px 0 45px #03060b88; }
 .member-app.sidebar-auto .member-main { margin-left:78px; }
 @media(max-width:740px) { .member-app.sidebar-auto .member-sidebar { width:min(285px,86vw); }.member-app.sidebar-auto .member-main { margin-left:0; } }
+.member-brand img{width:58px;height:55px;object-fit:contain;object-position:center;border-radius:8px;background:#fff;padding:3px;box-sizing:border-box}
