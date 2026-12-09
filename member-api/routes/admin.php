@@ -198,6 +198,18 @@ Route::prefix('v1/admin')->group(function () {
 
             return response()->json(DB::table('membership_plans')->find($id), 201);
         });
+        Route::post('/memberships', function (Request $request) use ($scope, $audit) {
+            [$user, $branch] = $scope($request, 'plans.write');
+            $d = $request->validate(['member_id' => ['required', 'integer'], 'membership_plan_id' => ['required', 'integer'], 'starts_on' => ['required', 'date']]);
+            $member = User::whereKey($d['member_id'])->where('branch_id', $branch)->where('role', 'member')->firstOrFail();
+            $plan = DB::table('membership_plans')->where('id', $d['membership_plan_id'])->where(fn ($q) => $q->whereNull('branch_id')->orWhere('branch_id', $branch))->where('is_available', true)->first();
+            abort_unless($plan, 404, 'Choose an available membership plan from this branch.');
+            $starts = now()->parse($d['starts_on'])->startOfDay();
+            $expires = $starts->copy()->addDays(max(1, (int) $plan->validity_days) - 1)->toDateString();
+            $id = DB::table('memberships')->insertGetId(['member_id' => $member->id, 'branch_id' => $branch, 'membership_plan_id' => $plan->id, 'status' => 'active', 'starts_on' => $starts->toDateString(), 'expires_on' => $expires, 'price_paise' => $plan->price_paise, 'currency' => $plan->currency, 'terms_snapshot' => json_encode(['version' => 1, 'assigned_by' => $user->id, 'assigned_at' => now()->toIso8601String()]), 'created_at' => now(), 'updated_at' => now()]);
+            $audit($branch, $user->id, 'membership.assigned', 'membership', $id, $request, ['member_id' => $member->id, 'membership_plan_id' => $plan->id]);
+            return response()->json(DB::table('memberships')->find($id), 201);
+        });
 
         Route::get('/attendance', function (Request $request) use ($scope) {
             [, $branch] = $scope($request, 'attendance.read');
