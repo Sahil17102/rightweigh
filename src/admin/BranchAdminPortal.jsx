@@ -7,15 +7,16 @@ import {
 } from 'lucide-react';
 import './branch-admin.css';
 
-const cookie = name => document.cookie.split('; ').find(item => item.startsWith(`${name}=`))?.slice(name.length + 1) || '';
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+const TOKEN_KEY = 'rightweigh-branch-admin-token';
 async function request(path, { branchId, ...options } = {}) {
   const method = (options.method || 'GET').toUpperCase();
-  if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && !cookie('XSRF-TOKEN')) await fetch('/sanctum/csrf-cookie', { credentials: 'same-origin' });
-  const headers = { Accept: 'application/json', ...(branchId ? { 'X-Branch-ID': String(branchId) } : {}), ...options.headers };
-  if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) headers['X-XSRF-TOKEN'] = decodeURIComponent(cookie('XSRF-TOKEN'));
-  const response = await fetch(path, { credentials: 'same-origin', ...options, headers });
+  const token = localStorage.getItem(TOKEN_KEY);
+  const headers = { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(branchId ? { 'X-Branch-ID': String(branchId) } : {}), ...options.headers };
+  const response = await fetch(`${API_BASE}${path}`, { ...options, method, headers });
   if (!response.ok) { const data = await response.json().catch(() => ({})); throw new Error(data.message || Object.values(data.errors || {}).flat()[0] || `Request failed (${response.status})`); }
-  return response.status === 204 ? null : response.json();
+  if (response.status === 204) return null;
+  try { return await response.json(); } catch { throw new Error('The member service returned an invalid response. Check the API deployment.'); }
 }
 
 const sections = [
@@ -79,7 +80,7 @@ export default function BranchAdminPortal() {
   const loadIdentity = useCallback(async () => {
     setLoading(true);
     try { const data = await request('/api/v1/admin/me'); setAdmin(data.admin); setBranches(data.branches || []); setBranchId(String(data.active_branch_id || data.branches?.[0]?.id || '')); }
-    catch { setAdmin(null); }
+    catch (e) { setAdmin(null); setError(e.message); }
     finally { setLoading(false); }
   }, []);
   useEffect(() => { loadIdentity(); }, [loadIdentity]);
@@ -103,8 +104,8 @@ export default function BranchAdminPortal() {
   useEffect(() => { if (!admin || !branchId) return; setError(''); loadDashboard(); loadRows(screen); }, [admin, branchId, screen, loadDashboard, loadRows]);
   useEffect(() => { if (admin && screen !== 'Dashboard' && !hasPermission(permissionForScreen[screen])) { setScreen('Dashboard'); setError(''); } }, [admin, branchId, branches, screen]);
   const filteredRows = useMemo(() => rows.filter(row => JSON.stringify(row).toLowerCase().includes(search.toLowerCase())), [rows, search]);
-  const signIn = async event => { event.preventDefault(); setBusy(true); setError(''); try { await request('/api/v1/admin/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(login) }); await loadIdentity(); } catch (e) { setError(e.message); } finally { setBusy(false); } };
-  const signOut = async () => { try { await request('/api/v1/admin/auth/logout', { method: 'POST', branchId }); } finally { setAdmin(null); setDashboard(null); } };
+  const signIn = async event => { event.preventDefault(); setBusy(true); setError(''); try { const result = await request('/api/v1/admin/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(login) }); localStorage.setItem(TOKEN_KEY, result.token); await loadIdentity(); } catch (e) { setError(e.message); } finally { setBusy(false); } };
+  const signOut = async () => { try { await request('/api/v1/admin/auth/logout', { method: 'POST', branchId }); } finally { localStorage.removeItem(TOKEN_KEY); setAdmin(null); setDashboard(null); } };
   const createConfig = () => {
     const configs = {
       Leads: ['lead', { name: '', email: '', phone: '', source: 'walk_in', notes: '', follow_up_at: '' }],
@@ -147,7 +148,7 @@ export default function BranchAdminPortal() {
   const pageTitle = screen === 'Dashboard' ? 'Branch at a glance.' : screen;
   const branchName = branches.find(item => String(item.id) === branchId)?.name || 'Assigned branch';
   if (loading) return <div className="rw-admin-loading"><span className="rw-admin-mark">RW</span><p>Preparing your branch workspace…</p></div>;
-  if (!admin) return <main className="rw-admin-login"><div className="rw-login-art"><span className="rw-art-orbit orbit-one"/><span className="rw-art-orbit orbit-two"/><div className="rw-art-core"><Activity size={46}/><span>MOVE<br/>WITH PURPOSE</span></div><div className="rw-art-note">RIGHTWEIGH / BRANCH OPERATIONS</div></div><section className="rw-login-panel"><a className="rw-admin-brand" href="/"><img src="/rightweigh-logo.png" alt="Rightweigh"/></a><span className="rw-eyebrow">SECURE BRANCH WORKSPACE</span><h1>Good work<br/><em>starts here.</em></h1><p>Sign in with an authorized Rightweigh Branch Admin account.</p>{error && <div className="rw-admin-alert" role="alert">{error}</div>}<form onSubmit={signIn}><label>Email or phone<input autoComplete="username" value={login.login} onChange={e => setLogin({ ...login, login: e.target.value })} required placeholder="admin@rightweigh.local"/></label><label>Password<input type="password" autoComplete="current-password" value={login.password} onChange={e => setLogin({ ...login, password: e.target.value })} required placeholder="Your password"/></label><button className="rw-primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in to branch admin'} <ArrowRight size={17}/></button></form><small>Branch access is granted by an authorized administrator. Public sign-up is disabled.</small><a className="rw-back-home" href="/">← Back to Rightweigh</a></section></main>;
+  if (!admin) return <main className="rw-admin-login"><div className="rw-login-art"><span className="rw-art-orbit orbit-one"/><span className="rw-art-orbit orbit-two"/><div className="rw-art-core"><Activity size={46}/><span>MOVE<br/>WITH PURPOSE</span></div><div className="rw-art-note">RIGHTWEIGH / BRANCH OPERATIONS</div></div><section className="rw-login-panel"><a className="rw-admin-brand" href="/"><img src="/rightweigh-logo.png" alt="Rightweigh"/></a><span className="rw-eyebrow">SECURE BRANCH WORKSPACE</span><h1>Good work<br/><em>starts here.</em></h1><p>Sign in with an authorized Rightweigh Branch Admin account.</p>{error && <div className="rw-admin-alert" role="alert">{error}</div>}<form onSubmit={signIn}><label>Email or phone<input autoComplete="username" value={login.login} onChange={e => setLogin({ ...login, login: e.target.value })} required placeholder="Your work email or phone"/></label><label>Password<input type="password" autoComplete="current-password" value={login.password} onChange={e => setLogin({ ...login, password: e.target.value })} required placeholder="Your password"/></label><button className="rw-primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in to branch admin'} <ArrowRight size={17}/></button></form><small>Branch access is granted by an authorized administrator. Public sign-up is disabled.</small><a className="rw-back-home" href="/">← Back to Rightweigh</a></section></main>;
 
   return <div className={`rw-admin-app ${theme === 'light' ? 'rw-admin-light' : ''}`}>
     {sidebarOpen && <button className="rw-mobile-shade" aria-label="Close navigation" onClick={() => setSidebarOpen(false)}/>}

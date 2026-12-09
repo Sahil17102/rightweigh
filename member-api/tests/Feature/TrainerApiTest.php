@@ -28,7 +28,8 @@ class TrainerApiTest extends TestCase
     {
         [$trainer, $member] = $this->setupCoach();
         $this->withHeader('Origin', 'http://localhost:5173')->postJson('/api/v1/trainer/auth/login', ['login' => $member->email, 'password' => 'SafePass!234'])->assertUnprocessable();
-        $this->withHeader('Origin', 'http://localhost:5173')->postJson('/api/v1/trainer/auth/login', ['login' => $trainer->email, 'password' => 'SafePass!234'])->assertOk()->assertJsonPath('trainer.name', 'Priya Coach');
+        $login = $this->withHeader('Origin', 'http://localhost:5173')->postJson('/api/v1/trainer/auth/login', ['login' => $trainer->email, 'password' => 'SafePass!234'])->assertOk()->assertJsonPath('trainer.name', 'Priya Coach')->assertJsonStructure(['token']);
+        $this->withToken($login->json('token'))->getJson('/api/v1/trainer/me')->assertOk()->assertJsonPath('name', 'Priya Coach');
     }
 
     public function test_clients_and_workout_operations_are_restricted_to_active_assignments(): void

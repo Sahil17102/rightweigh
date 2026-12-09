@@ -2,18 +2,19 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Activity, ArrowRight, Bell, CalendarDays, Check, ChevronDown, CircleHelp, ClipboardCheck, Dumbbell, LayoutDashboard, LogOut, Menu, Moon, Plus, Search, Settings, Sun, Users, X } from 'lucide-react';
 import './trainer.css';
 
-const cookie = name => document.cookie.split('; ').find(item => item.startsWith(`${name}=`))?.slice(name.length + 1) || '';
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+const TOKEN_KEY = 'rightweigh-trainer-token';
 async function request(path, options = {}) {
   const method = (options.method || 'GET').toUpperCase();
-  if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && !cookie('XSRF-TOKEN')) await fetch('/sanctum/csrf-cookie', { credentials: 'same-origin' });
-  const headers = { Accept: 'application/json', ...options.headers };
-  if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) headers['X-XSRF-TOKEN'] = decodeURIComponent(cookie('XSRF-TOKEN'));
-  const response = await fetch(path, { credentials: 'same-origin', ...options, headers });
+  const token = localStorage.getItem(TOKEN_KEY);
+  const headers = { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...options.headers };
+  const response = await fetch(`${API_BASE}${path}`, { ...options, method, headers });
   if (!response.ok) {
     const data = await response.json().catch(() => ({}));
     throw new Error(data.message || Object.values(data.errors || {}).flat()[0] || `Request failed (${response.status})`);
   }
-  return response.status === 204 ? null : response.json();
+  if (response.status === 204) return null;
+  try { return await response.json(); } catch { throw new Error('The member service returned an invalid response. Check the API deployment.'); }
 }
 
 const nav = [
@@ -51,7 +52,7 @@ export default function TrainerPortal() {
     try {
       const [who, dashboard] = await Promise.all([request('/api/v1/trainer/me'), request('/api/v1/trainer/dashboard')]);
       setTrainer(who); setData(dashboard); setTasks(dashboard.tasks || []); setPlans(dashboard.plans || []);
-    } catch { setTrainer(null); }
+    } catch (e) { setTrainer(null); setError(e.message); }
     finally { setLoading(false); }
   }, []);
   useEffect(() => { loadPortal(); }, [loadPortal]);
@@ -69,11 +70,11 @@ export default function TrainerPortal() {
   const filteredClients = useMemo(() => clients.filter(client => `${client.name} ${client.member_code} ${client.email}`.toLowerCase().includes(query.toLowerCase())), [clients, query]);
   const signIn = async event => {
     event.preventDefault(); setBusy(true); setError('');
-    try { await request('/api/v1/trainer/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(credentials) }); await loadPortal(); }
+    try { const result = await request('/api/v1/trainer/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(credentials) }); localStorage.setItem(TOKEN_KEY, result.token); await loadPortal(); }
     catch (e) { setError(e.message); }
     finally { setBusy(false); }
   };
-  const signOut = async () => { try { await request('/api/v1/trainer/auth/logout', { method: 'POST' }); } finally { setTrainer(null); setData(null); } };
+  const signOut = async () => { try { await request('/api/v1/trainer/auth/logout', { method: 'POST' }); } finally { localStorage.removeItem(TOKEN_KEY); setTrainer(null); setData(null); } };
   const openAssessment = client => { setAssessment({ ...assessment, member_id: client.id, goal: '', equipment: '', limitations: '', safety_note: '' }); setModal('assessment'); };
   const saveAssessment = async (event, status = 'submitted') => {
     event.preventDefault(); setBusy(true); setError('');
@@ -102,7 +103,7 @@ export default function TrainerPortal() {
   const completeTask = async task => { try { await request(`/api/v1/trainer/tasks/${task.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: task.status === 'completed' ? 'open' : 'completed' }) }); await loadCollection('My Tasks'); await loadPortal(); } catch (e) { setError(e.message); } };
 
   if (loading) return <div className="trainer-loading"><span className="trainer-loader"/><p>Opening trainer workspace…</p></div>;
-  if (!trainer) return <main className="trainer-auth"><div className="trainer-auth-card"><a href="/" className="trainer-logo"><img src="/rightweigh-logo.png" alt="Rightweigh"/></a><span className="trainer-eyebrow">RIGHTWEIGH · COACH SPACE</span><h1>Good coaching<br/>starts here.</h1><p>Sign in with a trainer account issued by your club.</p><form onSubmit={signIn}><label>Email or phone<input autoComplete="username" value={credentials.login} onChange={e => setCredentials({ ...credentials, login: e.target.value })} required/></label><label>Password<input type="password" autoComplete="current-password" value={credentials.password} onChange={e => setCredentials({ ...credentials, password: e.target.value })} required/></label>{error && <p className="trainer-error" role="alert">{error}</p>}<button className="trainer-primary" disabled={busy}>{busy ? 'Checking…' : 'Sign in'} <ArrowRight size={16}/></button></form><small>Local coach demo: priya.coach@rightweigh.local · RightweighDemo!2026</small><a href="/member">Go to member space <ArrowRight size={14}/></a></div></main>;
+  if (!trainer) return <main className="trainer-auth"><div className="trainer-auth-card"><a href="/" className="trainer-logo"><img src="/rightweigh-logo.png" alt="Rightweigh"/></a><span className="trainer-eyebrow">RIGHTWEIGH · COACH SPACE</span><h1>Good coaching<br/>starts here.</h1><p>Sign in with a trainer account issued by your club.</p><form onSubmit={signIn}><label>Email or phone<input autoComplete="username" value={credentials.login} onChange={e => setCredentials({ ...credentials, login: e.target.value })} required/></label><label>Password<input type="password" autoComplete="current-password" value={credentials.password} onChange={e => setCredentials({ ...credentials, password: e.target.value })} required/></label>{error && <p className="trainer-error" role="alert">{error}</p>}<button className="trainer-primary" disabled={busy}>{busy ? 'Checking…' : 'Sign in'} <ArrowRight size={16}/></button></form><small>Use the trainer credentials provided by your club administrator.</small><a href="/member">Go to member space <ArrowRight size={14}/></a></div></main>;
 
   const memberName = id => clients.find(client => Number(client.member_id || client.id) === Number(id))?.name || 'Member';
   const setField = (key, value) => setPlan(current => ({ ...current, [key]: value }));

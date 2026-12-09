@@ -105,9 +105,6 @@ Route::prefix('v1')->group(function () {
         Route::post('/auth/login', function (Request $request) {
             $data = $request->validate(['login' => ['required', 'string', 'max:190'], 'password' => ['required', 'string']]);
             $login = trim($data['login']);
-            $credentials = filter_var($login, FILTER_VALIDATE_EMAIL)
-                ? ['email' => mb_strtolower($login), 'password' => $data['password']]
-                : ['phone' => preg_replace('/[^+\d]/', '', $login), 'password' => $data['password']];
             $user = filter_var($login, FILTER_VALIDATE_EMAIL)
                 ? User::whereRaw('LOWER(email) = ?', [mb_strtolower($login)])->first()
                 : User::where('phone', preg_replace('/[^+\d]/', '', $login))->first();
@@ -120,12 +117,7 @@ Route::prefix('v1')->group(function () {
             if (! $user->branch_id || ! DB::table('branches')->where('id', $user->branch_id)->where('is_active', true)->exists()) {
                 return response()->json(['message' => 'Your home club is not available. Contact the club team.'], 403);
             }
-            if (! Auth::guard('web')->attempt($credentials)) {
-                throw ValidationException::withMessages(['login' => 'Those details could not be verified.']);
-            }
-            $request->session()->regenerate();
-
-            return response()->json(['member' => ['id' => $user->member_code, 'name' => $user->name, 'email' => $user->email, 'branch_id' => $user->branch_id]]);
+            return response()->json(['member' => ['id' => $user->member_code, 'name' => $user->name, 'email' => $user->email, 'branch_id' => $user->branch_id], 'token' => $user->createToken('Rightweigh member web', ['member'], now()->addDays(7))->plainTextToken]);
         });
 
         Route::post('/auth/mobile-token', function (Request $request) {
@@ -136,7 +128,7 @@ Route::prefix('v1')->group(function () {
                 throw ValidationException::withMessages(['login' => 'Those details could not be verified.']);
             }
 
-            return ['token' => $user->createToken($data['device_name'], ['member'])->plainTextToken];
+            return ['token' => $user->createToken($data['device_name'], ['member'], now()->addDays(7))->plainTextToken];
         });
     });
 

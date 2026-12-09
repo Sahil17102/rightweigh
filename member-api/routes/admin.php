@@ -2,7 +2,6 @@
 
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
@@ -19,10 +18,7 @@ Route::prefix('v1/admin')->group(function () {
             || ! DB::table('branch_admin_accesses')->where('user_id', $user->id)->where('is_active', true)->exists()) {
             throw ValidationException::withMessages(['login' => 'These details do not match an active Branch Admin account.']);
         }
-        Auth::guard('web')->login($user);
-        $request->session()->regenerate();
-
-        return ['admin' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email]];
+        return ['admin' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email], 'token' => $user->createToken('Rightweigh branch admin web', ['branch-admin'], now()->addDays(7))->plainTextToken];
     })->middleware('throttle:6,1');
 
     Route::middleware(['auth:sanctum', 'active.account', 'throttle:90,1'])->group(function () {
@@ -51,9 +47,7 @@ Route::prefix('v1/admin')->group(function () {
             return ['admin' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'subrole' => $access->subrole], 'active_branch_id' => $branch, 'branches' => $branches->map(fn ($row) => ['id' => $row->branch_id, 'name' => $row->name, 'subrole' => $row->subrole, 'permissions' => json_decode($row->permissions, true) ?: []])];
         });
         Route::post('/auth/logout', function (Request $request) {
-            Auth::guard('web')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+            $request->user()->currentAccessToken()?->delete();
 
             return response()->noContent();
         });

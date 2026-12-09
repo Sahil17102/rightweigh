@@ -40,8 +40,8 @@ class BranchAdminApiTest extends TestCase
     {
         $browser = ['Origin' => 'http://localhost:5173', 'Referer' => 'http://localhost:5173/admin/login'];
         $this->withHeaders($browser)->postJson('/api/v1/admin/auth/login', ['login' => $this->adminA->email, 'password' => 'WrongPassword'])->assertUnprocessable();
-        $this->withHeaders($browser)->postJson('/api/v1/admin/auth/login', ['login' => $this->adminA->email, 'password' => 'RightweighTest!2026'])->assertOk()->assertJsonPath('admin.name', 'Test Branch Manager');
-        $this->getJson('/api/v1/admin/me')->assertOk()->assertJsonPath('active_branch_id', $this->branchA);
+        $login = $this->withHeaders($browser)->postJson('/api/v1/admin/auth/login', ['login' => $this->adminA->email, 'password' => 'RightweighTest!2026'])->assertOk()->assertJsonPath('admin.name', 'Test Branch Manager')->assertJsonStructure(['token']);
+        $this->withToken($login->json('token'))->getJson('/api/v1/admin/me')->assertOk()->assertJsonPath('active_branch_id', $this->branchA);
     }
 
     public function test_branch_admin_cannot_switch_to_an_unassigned_branch(): void

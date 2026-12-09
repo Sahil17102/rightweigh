@@ -12,15 +12,16 @@ const navGroups = [
   { title: 'GOVERNANCE', items: [['Audit history', FileClock], ['System health', Gauge], ['Approvals', ClipboardList]] },
 ];
 
-const cookie = name => document.cookie.split('; ').find(item => item.startsWith(`${name}=`))?.slice(name.length + 1) || '';
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+const TOKEN_KEY = 'rightweigh-super-admin-token';
 async function request(path, options = {}) {
   const method = (options.method || 'GET').toUpperCase();
-  if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && !cookie('XSRF-TOKEN')) await fetch('/sanctum/csrf-cookie', { credentials: 'same-origin' });
-  const headers = { Accept: 'application/json', ...options.headers };
-  if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) headers['X-XSRF-TOKEN'] = decodeURIComponent(cookie('XSRF-TOKEN'));
-  const response = await fetch(path, { credentials: 'same-origin', ...options, headers });
+  const token = localStorage.getItem(TOKEN_KEY);
+  const headers = { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...options.headers };
+  const response = await fetch(`${API_BASE}${path}`, { ...options, method, headers });
   if (!response.ok) { const data = await response.json().catch(() => ({})); throw new Error(data.message || Object.values(data.errors || {}).flat()[0] || `Request failed (${response.status})`); }
-  return response.status === 204 ? null : response.json();
+  if (response.status === 204) return null;
+  try { return await response.json(); } catch { throw new Error('The member service returned an invalid response. Check the API deployment.'); }
 }
 
 const initialScreen = () => window.location.pathname.split('/')[2] || 'dashboard';
@@ -62,7 +63,7 @@ export default function SuperAdminPortal() {
 
   const loadIdentity = useCallback(async () => {
     try { const result = await request('/api/v1/super-admin/me'); setAdmin(result.admin); }
-    catch { setAdmin(null); }
+    catch (e) { setAdmin(null); setError(e.message); }
     finally { setLoading(false); }
   }, []);
 
@@ -105,12 +106,12 @@ export default function SuperAdminPortal() {
         setDevelopmentCode(response.development_code || ''); setIdentity(current => ({ ...current, login: response.verification_email || current.login })); setAwaitingCode(true); setNotice(response.message);
       } else {
         const response = await request('/api/v1/super-admin/auth/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: identity.login, code: identity.code }) });
-        setAdmin(response.admin); setAwaitingCode(false); setIdentity({ login: identity.login, password: '', code: '' }); setDevelopmentCode(''); setNotice('Secure sign-in complete.');
+        localStorage.setItem(TOKEN_KEY, response.token); setAdmin(response.admin); setAwaitingCode(false); setIdentity({ login: identity.login, password: '', code: '' }); setDevelopmentCode(''); setNotice('Secure sign-in complete.');
       }
     } catch (exception) { setError(exception.message); }
     finally { setBusy(false); }
   };
-  const signOut = async () => { try { await request('/api/v1/super-admin/auth/logout', { method: 'POST' }); } finally { setAdmin(null); setData(null); setAwaitingCode(false); } };
+  const signOut = async () => { try { await request('/api/v1/super-admin/auth/logout', { method: 'POST' }); } finally { localStorage.removeItem(TOKEN_KEY); setAdmin(null); setData(null); setAwaitingCode(false); } };
 
   const saveBranch = async event => {
     event.preventDefault(); setBusy(true); setError('');

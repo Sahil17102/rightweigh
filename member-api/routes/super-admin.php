@@ -2,7 +2,6 @@
 
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -80,10 +79,7 @@ Route::prefix('v1/super-admin')->group(function () {
                 'updated_at' => now(),
             ]);
         });
-        Auth::guard('web')->login($user);
-        $request->session()->regenerate();
-
-        return ['admin' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'role' => $user->role]];
+        return ['admin' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'role' => $user->role], 'token' => $user->createToken('Rightweigh super admin web', ['super-admin'], now()->addDays(1))->plainTextToken];
     })->middleware('throttle:6,1');
 
     Route::middleware(['auth:sanctum', 'active.account', 'throttle:90,1'])->group(function () {
@@ -117,9 +113,7 @@ Route::prefix('v1/super-admin')->group(function () {
         Route::post('/auth/logout', function (Request $request) use ($authorize, $audit) {
             $user = $authorize($request);
             $audit($user, $request, 'super_admin.logout', 'user', $user->id, 'Super Admin signed out.');
-            Auth::guard('web')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+            $request->user()->currentAccessToken()?->delete();
 
             return response()->noContent();
         });

@@ -2,7 +2,6 @@
 
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
@@ -19,12 +18,7 @@ Route::prefix('v1/trainer')->group(function () {
         if (! $user || $user->role !== 'trainer' || ! $user->is_active || ! $profile || ! Hash::check($data['password'], $user->password)) {
             throw ValidationException::withMessages(['login' => 'Those trainer details could not be verified.']);
         }
-        if (! Auth::guard('web')->attempt(['email' => $user->email, 'password' => $data['password']])) {
-            throw ValidationException::withMessages(['login' => 'Those trainer details could not be verified.']);
-        }
-        $request->session()->regenerate();
-
-        return ['trainer' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'branch_id' => $profile->branch_id, 'job_title' => $profile->job_title]];
+        return ['trainer' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'branch_id' => $profile->branch_id, 'job_title' => $profile->job_title], 'token' => $user->createToken('Rightweigh trainer web', ['trainer'], now()->addDays(7))->plainTextToken];
     });
 
     Route::middleware(['auth:sanctum', 'active.account', 'throttle:90,1'])->group(function () {
@@ -50,9 +44,7 @@ Route::prefix('v1/trainer')->group(function () {
         });
         Route::post('/auth/logout', function (Request $request) use ($trainer) {
             $trainer($request);
-            Auth::guard('web')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
+            $request->user()->currentAccessToken()?->delete();
 
             return response()->noContent();
         });

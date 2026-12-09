@@ -11,16 +11,16 @@ const navGroups = [
   { label: 'MEMBERSHIP', items: [['My Membership', CreditCard], ['Digital Card', ShieldCheck], ['Payments', FileText]] },
   { label: 'SUPPORT', items: [['Messages', MessageCircle], ['Help & Support', CircleHelp], ['Profile & Settings', Settings]] },
 ];
-const initialState = { water: 3, workoutDone: false, weekly: [1, 0, 1, 1, 0, 0, 0], theme: 'dark' };
+const initialState = { water: 0, workoutDone: false, weekly: [0, 0, 0, 0, 0, 0, 0], theme: 'dark' };
 const loadState = () => { try { return { ...initialState, ...JSON.parse(localStorage.getItem('rightweigh-member-state') || '{}') }; } catch { return initialState; } };
 const today = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
-const cookieValue = name => { const entry = document.cookie.split('; ').find(cookie => cookie.startsWith(`${name}=`)); return entry ? decodeURIComponent(entry.slice(name.length + 1)) : ''; };
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+const TOKEN_KEY = 'rightweigh-member-token';
 async function memberRequest(path, options = {}) {
   const method = (options.method || 'GET').toUpperCase();
-  if (!['GET', 'HEAD', 'OPTIONS'].includes(method) && !cookieValue('XSRF-TOKEN')) await fetch('/sanctum/csrf-cookie', { credentials: 'same-origin' });
-  const headers = { Accept: 'application/json', ...options.headers };
-  if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) headers['X-XSRF-TOKEN'] = cookieValue('XSRF-TOKEN');
-  return fetch(path, { credentials: 'same-origin', ...options, method, headers });
+  const token = localStorage.getItem(TOKEN_KEY);
+  const headers = { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...options.headers };
+  return fetch(`${API_BASE}${path}`, { ...options, method, headers });
 }
 
 function Ring({ value, label }) {
@@ -38,11 +38,7 @@ export default function MemberPortal() {
   const [notifications, setNotifications] = useState(() => {
     try {
       const saved = JSON.parse(localStorage.getItem('rightweigh-member-notifications') || 'null');
-      return Array.isArray(saved) ? saved : [
-        { id: 'welcome', title: 'Welcome to Rightweigh', message: 'Your member space is ready. Explore your dashboard to plan your next training session.', time: 'Today', unread: true },
-        { id: 'class', title: 'New classes this week', message: 'Fresh group sessions are available at Central Club. Check the class schedule and reserve your place.', time: 'Today', unread: true },
-        { id: 'profile', title: 'Complete your profile', message: 'Add your preferences so your club team can make your training experience more personal.', time: 'Yesterday', unread: false },
-      ];
+      return Array.isArray(saved) ? saved : [];
     } catch { return []; }
   });
   const [waterInput, setWaterInput] = useState('');
@@ -50,9 +46,8 @@ export default function MemberPortal() {
   const [search, setSearch] = useState('');
   const [openDialog, setOpenDialog] = useState('');
   const [message, setMessage] = useState('');
-  const [authToken, setAuthToken] = useState(true);
+  const [authToken, setAuthToken] = useState(() => Boolean(localStorage.getItem(TOKEN_KEY)));
   const [authMode, setAuthMode] = useState(() => new URLSearchParams(window.location.search).get('mode') === 'register' ? 'register' : 'login');
-  const [previewMode, setPreviewMode] = useState(false);
   const [authLoading, setAuthLoading] = useState(true);
   const [authSubmitting, setAuthSubmitting] = useState(false);
   const [authError, setAuthError] = useState('');
@@ -67,7 +62,7 @@ export default function MemberPortal() {
   const [qrStatus, setQrStatus] = useState('');
   const [branches, setBranches] = useState([]);
   const [authForm, setAuthForm] = useState({ name: '', email: '', phone: '', password: '', password_confirmation: '', branch_id: '', terms_accepted: false, privacy_accepted: false, health_consent: false, ai_consent: false, progress_photo_consent: false, code: '' });
-  const liveMode = Boolean(authToken && !previewMode);
+  const liveMode = Boolean(authToken);
 
   useEffect(() => { localStorage.setItem('rightweigh-member-state', JSON.stringify(state)); }, [state]);
   useEffect(() => { localStorage.setItem('rightweigh-member-notifications', JSON.stringify(notifications)); }, [notifications]);
@@ -82,12 +77,12 @@ export default function MemberPortal() {
         return Promise.all([meResponse.json(), dashboardResponse.json()]);
       })
       .then(([member, dashboard]) => { if (mounted) { setAuthMember(member); setApiDashboard(dashboard); } })
-      .catch(() => { if (mounted) { setAuthToken(false); } })
+      .catch(() => { if (mounted) { localStorage.removeItem(TOKEN_KEY); setAuthToken(false); } })
       .finally(() => { if (mounted) setAuthLoading(false); });
     return () => { mounted = false; };
   }, [authToken]);
   useEffect(() => {
-    if (openDialog !== 'qr' || !authToken || previewMode) { setQrCode(''); setQrStatus(''); return; }
+    if (openDialog !== 'qr' || !authToken) { setQrCode(''); setQrStatus(''); return; }
     let activeRequest = true;
     setQrStatus('loading');
     memberRequest('/api/v1/member/qr-token', { method: 'POST' })
@@ -96,10 +91,10 @@ export default function MemberPortal() {
       .then(url => { if (activeRequest) { setQrCode(url); setQrStatus('ready'); } })
       .catch(error => { if (activeRequest) { setQrCode(''); setQrStatus(error.message || 'A check-in pass is unavailable.'); } });
     return () => { activeRequest = false; };
-  }, [openDialog, authToken, previewMode]);
+  }, [openDialog, authToken]);
   useEffect(() => {
     if (authMode !== 'register') return;
-    fetch('/api/v1/branches', { headers: { Accept: 'application/json' } }).then(response => response.ok ? response.json() : []).then(rows => setBranches(rows)).catch(() => setBranches([]));
+    fetch(`${API_BASE}/api/v1/branches`, { headers: { Accept: 'application/json' } }).then(response => response.ok ? response.json() : []).then(rows => setBranches(rows)).catch(() => setBranches([]));
   }, [authMode]);
   useEffect(() => {
     const paths = { 'My Membership': ['memberships', '/api/v1/member/memberships'], 'Explore Membership Plans': ['plans', '/api/v1/member/plans'], Attendance: ['attendance', '/api/v1/member/attendance'] };
@@ -194,14 +189,14 @@ export default function MemberPortal() {
       if (!response.ok) throw new Error(result.message || Object.values(result.errors || {})[0]?.[0] || 'Please check your details and try again.');
       if (authMode === 'register') { setDevelopmentOtp(result.development_code || ''); setAuthNotice(result.development_code ? 'Local demo code is ready below. In production, the code is sent to your email.' : 'Account created. Check your email for the six-digit verification code.'); setAuthMode('verify'); }
       else if (authMode === 'verify') { setDevelopmentOtp(''); setAuthNotice('Email verified. You can sign in now.'); setAuthMode('login'); }
-      else { setAuthMember(result.member); setAuthToken(true); setAuthLoading(true); }
+      else { localStorage.setItem(TOKEN_KEY, result.token); setAuthMember(result.member); setAuthToken(true); setAuthLoading(true); }
     } catch (error) { setAuthError(error.message || 'Could not connect to the member service. Start npm run dev:member.'); }
     finally { setAuthSubmitting(false); }
   };
 
   const signOut = async () => {
     if (authToken) await memberRequest('/api/v1/auth/logout', { method: 'POST' }).catch(() => {});
-    setAuthToken(false); setAuthMember(null); setApiDashboard(null); setPreviewMode(false); setOpenDialog(''); setAuthMode('login');
+    localStorage.removeItem(TOKEN_KEY); setAuthToken(false); setAuthMember(null); setApiDashboard(null); setOpenDialog(''); setAuthMode('login');
   };
 
   const renderDashboard = () => <>
@@ -256,10 +251,10 @@ export default function MemberPortal() {
     {authMode === 'register' && <div className="consent-list"><label><input type="checkbox" checked={authForm.terms_accepted} onChange={e => authField('terms_accepted', e.target.checked)} required/><span>I accept the terms of membership.</span></label><label><input type="checkbox" checked={authForm.privacy_accepted} onChange={e => authField('privacy_accepted', e.target.checked)} required/><span>I have read the privacy notice.</span></label><span className="consent-separator">Optional choices · not required for membership</span>{[['health_consent','Fitness assessment and health information'],['ai_consent','AI-assisted training suggestions'],['progress_photo_consent','Progress photo storage']].map(([key,label])=><label key={key}><input type="checkbox" checked={authForm[key]} onChange={e => authField(key, e.target.checked)}/><span>{label}</span></label>)}</div>}
     {authError && <p className="auth-error" role="alert">{authError}</p>}{authNotice && <p className="auth-notice" role="status">{authNotice}</p>}
     <button className="member-primary auth-submit" disabled={authSubmitting}>{authSubmitting ? 'Please wait…' : authMode === 'register' ? 'Create member account' : authMode === 'verify' ? 'Verify email address' : 'Sign in'} <ArrowRight size={16}/></button>
-  </form><div className="auth-switch">{authMode === 'login' ? <span>New to Rightweigh? <button onClick={() => { setAuthError(''); setAuthNotice(''); setDevelopmentOtp(''); setAuthMode('register'); }}>Create account</button></span> : <span>Already have an account? <button onClick={() => { setAuthError(''); setAuthNotice(''); setDevelopmentOtp(''); setAuthMode('login'); }}>Sign in</button></span>}{authMode === 'verify' && <button className="auth-back" onClick={() => { setDevelopmentOtp(''); setAuthMode('register'); }}>Back to registration</button>}</div><button className="demo-link" onClick={() => { setAuthError(''); setPreviewMode(true); }}>Explore the local preview <ArrowRight size={14}/></button></section></div><div className="auth-bottom"><span>RIGHTWEIGH · MEMBER SERVICES</span><span>SECURE MEMBER ACCESS</span></div></div>;
+  </form><div className="auth-switch">{authMode === 'login' ? <span>New to Rightweigh? <button onClick={() => { setAuthError(''); setAuthNotice(''); setDevelopmentOtp(''); setAuthMode('register'); }}>Create account</button></span> : <span>Already have an account? <button onClick={() => { setAuthError(''); setAuthNotice(''); setDevelopmentOtp(''); setAuthMode('login'); }}>Sign in</button></span>}{authMode === 'verify' && <button className="auth-back" onClick={() => { setDevelopmentOtp(''); setAuthMode('register'); }}>Back to registration</button>}</div></section></div><div className="auth-bottom"><span>RIGHTWEIGH · MEMBER SERVICES</span><span>SECURE MEMBER ACCESS</span></div></div>;
 
-  if (authLoading && !previewMode) return <div className="member-auth-loading"><img src="/rightweigh-logo.png" alt=""/><span>Opening your member space…</span></div>;
-  if (!previewMode && !authToken) return renderAuth();
+  if (authLoading && authToken) return <div className="member-auth-loading"><img src="/rightweigh-logo.png" alt=""/><span>Opening your member space…</span></div>;
+  if (!authToken) return renderAuth();
 
   return <div className={`member-app ${state.theme === 'light' ? 'member-light' : ''}`}>
     <aside className={`member-sidebar ${menuOpen ? 'sidebar-open' : ''} ${sidebarCollapsed ? 'sidebar-collapsed' : ''}`}><a className="member-brand" href="/" aria-label="Rightweigh public site"><img src="/rightweigh-logo.png" alt="Rightweigh"/><span>MEMBER SPACE</span></a><div className="member-club"><span className="club-mark">C</span><span><b>{liveMode ? (authMember?.branch_name || 'Home club') : 'Central Club'}</b><small>Home club</small></span><ChevronDown size={15}/></div><label className="member-search"><Activity size={15}/><input placeholder="Search menu" value={search} onChange={e => setSearch(e.target.value)}/><kbd>/</kbd></label><nav aria-label="Member navigation" className="member-nav">{visibleGroups.map(group=><div className="member-nav-group" key={group.label}><span className="member-nav-heading">{group.label}</span>{group.items.map(([name,Icon])=><button key={name} title={name} aria-label={name} className={active === name ? 'active' : ''} onClick={() => { setActive(name); setMenuOpen(false); }}><Icon size={17}/><span>{name}</span>{name === 'Messages' && <i className="unread-badge">2</i>}</button>)}</div>)}</nav><div className="member-sidebar-foot"><div className="help-card"><CircleHelp size={17}/><span><b>Need a hand?</b><small>We’re happy to help.</small></span><ArrowRight size={14}/></div><button className="member-logout" onClick={() => setOpenDialog('logout')}><LogOut size={16}/> Sign out</button><button className="member-profile-mini" onClick={() => setActive('Profile & Settings')}><div className="profile-initials">{memberName.split(' ').map(part => part[0]).join('').slice(0,2)}</div><span><b>{memberName}</b><small>{liveMode ? 'Member account' : 'Local preview profile'}</small></span><MoreHorizontal size={17}/></button></div></aside>

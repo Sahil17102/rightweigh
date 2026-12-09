@@ -96,14 +96,13 @@ class MemberApiTest extends TestCase
         $this->withHeader('Authorization', 'Bearer '.$token)->getJson('/api/v1/member/attendance')->assertOk()->assertJsonCount(1);
     }
 
-    public function test_verified_member_can_sign_in_through_a_first_party_session_without_a_bearer_token(): void
+    public function test_verified_member_can_sign_in_and_use_a_revocable_bearer_token(): void
     {
         $branch = $this->branch();
         User::create(['branch_id' => $branch, 'name' => 'Verified Member', 'email' => 'verified@example.test', 'phone' => '+919000000003', 'password' => 'SafePass!234', 'role' => 'member', 'member_code' => 'RW-TEST-003', 'email_verified_at' => now()]);
         $origin = $this->withHeader('Origin', 'http://localhost:5173')->withHeader('Referer', 'http://localhost:5173/member');
-        $origin->postJson('/api/v1/auth/login', ['login' => 'verified@example.test', 'password' => 'SafePass!234'])
-            ->assertOk()->assertJsonPath('member.id', 'RW-TEST-003')->assertJsonMissingPath('token');
-        $this->withHeader('Origin', 'http://localhost:5173')->withHeader('Referer', 'http://localhost:5173/member')
-            ->getJson('/api/v1/me')->assertOk()->assertJsonPath('id', 'RW-TEST-003');
+        $login = $origin->postJson('/api/v1/auth/login', ['login' => 'verified@example.test', 'password' => 'SafePass!234'])
+            ->assertOk()->assertJsonPath('member.id', 'RW-TEST-003')->assertJsonStructure(['token']);
+        $this->withToken($login->json('token'))->getJson('/api/v1/me')->assertOk()->assertJsonPath('id', 'RW-TEST-003');
     }
 }

@@ -24,9 +24,9 @@ class SuperAdminApiTest extends TestCase
         $this->withHeaders($browser)->postJson('/api/v1/super-admin/auth/verify', ['login' => $superAdmin->email, 'code' => '000000'])->assertUnprocessable();
         $this->assertDatabaseHas('super_admin_login_challenges', ['id' => $challenge->id, 'attempts' => 1]);
         $developmentCode = $this->withHeaders($browser)->postJson('/api/v1/super-admin/auth/login', ['login' => $superAdmin->email, 'password' => 'RightweighTest!2026'])->json('development_code');
-        $this->withHeaders($browser)->postJson('/api/v1/super-admin/auth/verify', ['login' => $superAdmin->email, 'code' => $developmentCode])
-            ->assertOk()->assertJsonPath('admin.id', $superAdmin->id);
-        $this->getJson('/api/v1/super-admin/dashboard')->assertOk();
+        $login = $this->withHeaders($browser)->postJson('/api/v1/super-admin/auth/verify', ['login' => $superAdmin->email, 'code' => $developmentCode])
+            ->assertOk()->assertJsonPath('admin.id', $superAdmin->id)->assertJsonStructure(['token']);
+        $this->withToken($login->json('token'))->getJson('/api/v1/super-admin/dashboard')->assertOk();
         $this->assertDatabaseHas('super_admin_audit_logs', ['actor_id' => $superAdmin->id, 'action' => 'super_admin.login']);
     }
 
