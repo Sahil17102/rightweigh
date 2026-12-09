@@ -52,6 +52,10 @@ function Brand({ light = false }) {
 
 function App() {
   const path = window.location.pathname;
+  const host = window.location.hostname.toLowerCase();
+  if (host === 'rightweigh-1trainer.onrender.com') return <TrainerPortal />;
+  if (host === 'rightweigh-1branchadmin.onrender.com') return <BranchAdminPortal />;
+  if (host === 'rightweigh-1superadmin.onrender.com') return <SuperAdminPortal />;
   if (path === '/super-admin' || path.startsWith('/super-admin/')) return <SuperAdminPortal />;
   if (path === '/admin' || path.startsWith('/admin/')) return <BranchAdminPortal />;
   if (path === '/trainer' || path.startsWith('/trainer/')) return <TrainerPortal />;

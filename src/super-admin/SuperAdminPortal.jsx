@@ -24,7 +24,7 @@ async function request(path, options = {}) {
 }
 
 const initialScreen = () => window.location.pathname.split('/')[2] || 'dashboard';
-const routeFor = screen => `/super-admin/${({ 'Executive dashboard': 'dashboard', 'Branch comparison': 'branch-comparison', Branches: 'branches', 'Branch admins': 'admins', 'All users': 'users', 'Organization profile': 'organization', 'Audit history': 'audit', 'System health': 'health', Approvals: 'approvals' }[screen] || 'dashboard')}`;
+const routeFor = screen => window.location.hostname === 'rightweigh-1superadmin.onrender.com' ? '/' : `/super-admin/${({ 'Executive dashboard': 'dashboard', 'Branch comparison': 'branch-comparison', Branches: 'branches', 'Branch admins': 'admins', 'All users': 'users', 'Organization profile': 'organization', 'Audit history': 'audit', 'System health': 'health', Approvals: 'approvals' }[screen] || 'dashboard')}`;
 const screenFor = path => ({ dashboard: 'Executive dashboard', 'branch-comparison': 'Branch comparison', branches: 'Branches', admins: 'Branch admins', users: 'All users', organization: 'Organization profile', audit: 'Audit history', health: 'System health', approvals: 'Approvals' }[path] || 'Executive dashboard');
 const fmt = value => new Intl.NumberFormat('en-IN').format(Number(value || 0));
 const money = value => value == null ? 'Not connected' : new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(Number(value) / 100);
