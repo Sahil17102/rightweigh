@@ -68,6 +68,12 @@ Route::prefix('v1/trainer')->group(function () {
 
             return DB::table('trainer_exercises')->where('is_published', true)->orderBy('muscle_group')->orderBy('name')->get(['id', 'name', 'muscle_group', 'equipment', 'difficulty', 'instructions']);
         });
+        Route::post('/exercises', function (Request $request) use ($trainer) {
+            $trainer($request);
+            $data = $request->validate(['name' => ['required', 'string', 'min:2', 'max:140'], 'muscle_group' => ['required', 'string', 'max:80'], 'equipment' => ['required', 'string', 'max:100'], 'difficulty' => ['required', 'in:beginner,intermediate,advanced'], 'instructions' => ['required', 'string', 'max:2000']]);
+            $id = DB::table('trainer_exercises')->insertGetId([...$data, 'is_published' => true, 'created_at' => now(), 'updated_at' => now()]);
+            return response()->json(DB::table('trainer_exercises')->find($id), 201);
+        });
         Route::post('/clients/{member}/assessments', function (Request $request, int $member) use ($trainer, $assignedMember) {
             [$user, $profile] = $trainer($request);
             $client = $assignedMember($user->id, $member, $profile->branch_id);
