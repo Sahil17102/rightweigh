@@ -7,9 +7,33 @@
     <link rel="icon" type="image/png" href="/rightweigh-logo.png" />
     <meta name="description" content="Find your pace at Rightweigh. Training, classes and a community built around your next move." />
     <title>Rightweigh &mdash; Find your pace</title>
+    <style>
+      html, body, #root { min-height: 100%; margin: 0; }
+      body { background: #0d1118; }
+      .rw-boot-screen { box-sizing: border-box; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 13px; padding: 28px; color: #f4f6fa; background: radial-gradient(ellipse at 50% 42%, #1a2532 0, #0d1118 58%); font: 500 15px/1.5 Arial, sans-serif; }
+      .rw-boot-mark { display: grid; place-items: center; width: 54px; height: 54px; border: 1px solid #ed174466; border-radius: 17px; color: #ed1744; font-size: 18px; font-weight: 800; letter-spacing: -.08em; box-shadow: 0 12px 36px #ed174422; }
+      .rw-boot-brand { color: #b8df45; font-size: 10px; font-weight: 800; letter-spacing: .2em; }
+      .rw-boot-message { color: #9ca9ba; font-size: 13px; }
+      .rw-boot-progress { width: 116px; height: 3px; margin-top: 7px; overflow: hidden; border-radius: 9px; background: #273140; }
+      .rw-boot-progress::after { display: block; width: 44%; height: 100%; border-radius: inherit; background: linear-gradient(90deg,#ed1744,#b8df45); content: ''; animation: rw-boot-load 1.2s ease-in-out infinite alternate; }
+      .rw-boot-error strong { margin-top: 6px; font-size: 19px; }
+      .rw-boot-error button { margin-top: 8px; padding: 11px 17px; border: 0; border-radius: 8px; color: white; background: #ed1744; font: inherit; font-weight: 700; cursor: pointer; }
+      @keyframes rw-boot-load { from { transform: translateX(-8%); } to { transform: translateX(150%); } }
+      @media (prefers-reduced-motion: reduce) { .rw-boot-progress::after { animation: none; width: 65%; } }
+    </style>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   </head>
-  <body><div id="root"></div><script type="module" src="/src/main.jsx"></script></body>
+  <body>
+    <div id="root">
+      <main class="rw-boot-screen" role="status" aria-live="polite">
+        <span class="rw-boot-mark" aria-hidden="true">RW</span>
+        <span class="rw-boot-brand">RIGHTWEIGH</span>
+        <span class="rw-boot-message">Opening your workspace</span>
+        <span class="rw-boot-progress" aria-hidden="true"></span>
+      </main>
+    </div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
 </html>
