@@ -27,7 +27,10 @@ Route::prefix('v1')->group(function () {
 
             return $code;
         }
-        if ($testingMode && config('app.otp_testing_enabled') && hash_equals(config('app.otp_test_email'), mb_strtolower($user->email))) {
+        // The temporary `?r=testing` flow is intentionally email-agnostic so a
+        // tester can use any throwaway address without requiring SMTP. The
+        // generated code is returned to the client and remains stored hashed.
+        if ($testingMode && config('app.otp_testing_enabled')) {
             return $code;
         }
         Mail::raw($body, fn ($message) => $message->to($user->email)->subject('Your Rightweigh verification code'));
