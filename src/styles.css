@@ -20,14 +20,14 @@ body:has(.landing-page) .header{height:82px;background:rgba(247,247,243,.94);bor
 body:has(.landing-page) .brand-logo{width:112px}
 body:has(.landing-page) .nav-cta{background:var(--rw-navy);border-radius:999px;padding:14px 20px}
 body:has(.landing-page) .nav-join{border-radius:999px}
-body:has(.landing-page) .hero{height:min(790px,calc(100vh - 120px));min-height:650px;margin:0 18px;border-radius:0 0 28px 28px;background:var(--rw-navy);box-shadow:0 24px 60px #0b111b22}
+body:has(.landing-page) .hero{height:calc(100svh - 120px);min-height:720px;margin:0 18px;border-radius:0 0 28px 28px;background:var(--rw-navy);box-shadow:0 24px 60px #0b111b22}
 body:has(.landing-page) .hero-image{background-position:center;filter:saturate(.86);animation:rw-hero-drift 16s ease-in-out infinite alternate}
 body:has(.landing-page) .hero-shade{background:linear-gradient(90deg,#07101de8 0%,#07101d9c 40%,#07101d16 78%),linear-gradient(0deg,#07101d66,transparent 50%)}
 body:has(.landing-page) .hero::before{content:"";position:absolute;inset:24px;border:1px solid #ffffff1c;border-radius:20px;z-index:1;pointer-events:none}
-body:has(.landing-page) .hero-content{left:9%;top:19%;max-width:650px;z-index:2}
-body:has(.landing-page) .hero h1{font-size:clamp(72px,8.6vw,132px);line-height:.88;letter-spacing:-.09em}
+body:has(.landing-page) .hero-content{left:9%;top:21%;max-width:720px;z-index:2}
+body:has(.landing-page) .hero h1{font-size:clamp(82px,9.2vw,148px);line-height:.86;letter-spacing:-.095em}
 body:has(.landing-page) .hero h1 em{color:var(--rw-red)}
-body:has(.landing-page) .hero-copy{font-size:15px;max-width:430px;color:#d9e0e4}
+body:has(.landing-page) .hero-copy{font-size:16px;max-width:470px;color:#d9e0e4}
 body:has(.landing-page) .button-lime{background:var(--rw-red);color:#fff;border-radius:999px;padding:17px 22px;box-shadow:0 10px 25px #ed174444}
 body:has(.landing-page) .hero-stamp{width:124px;height:124px;border-color:#ffffff55;z-index:2;animation:rw-spin 18s linear infinite}
 body:has(.landing-page) .stamp-star{color:var(--rw-lime)}
