@@ -262,6 +262,26 @@ Route::prefix('v1')->group(function () {
             return ['id' => $session, 'status' => 'completed', 'ended_at' => now()->toIso8601String()];
         });
 
+        Route::get('/member/trainer', function (Request $request) {
+            $member = $request->user();
+            abort_unless($member->role === 'member' && $member->branch_id, 403);
+            return DB::table('trainer_client_assignments as a')->join('users as t', 't.id', '=', 'a.trainer_id')->leftJoin('trainer_profiles as p', 'p.user_id', '=', 't.id')->where('a.member_id', $member->id)->where('a.branch_id', $member->branch_id)->where('a.status', 'active')->orderByDesc('a.started_at')->get(['a.id', 'a.started_at', 't.name', 't.email', 't.phone', 'p.job_title', 'p.specialization', 'p.availability_status']);
+        });
+
+        Route::get('/member/support-tickets', function (Request $request) {
+            $member = $request->user();
+            abort_unless($member->role === 'member' && $member->branch_id, 403);
+            return DB::table('branch_support_tickets')->where('requester_id', $member->id)->where('branch_id', $member->branch_id)->orderByDesc('created_at')->limit(50)->get(['id', 'subject', 'description', 'priority', 'status', 'created_at', 'updated_at']);
+        });
+
+        Route::post('/member/support-tickets', function (Request $request) {
+            $member = $request->user();
+            abort_unless($member->role === 'member' && $member->branch_id, 403);
+            $data = $request->validate(['subject' => ['required', 'string', 'max:180'], 'description' => ['required', 'string', 'min:3', 'max:4000']]);
+            $id = DB::table('branch_support_tickets')->insertGetId(['branch_id' => $member->branch_id, 'requester_id' => $member->id, 'subject' => $data['subject'], 'description' => $data['description'], 'priority' => 'normal', 'status' => 'open', 'created_at' => now(), 'updated_at' => now()]);
+            return response()->json(['id' => $id, 'status' => 'open', 'message' => 'Your request was sent to the club team.'], 201);
+        });
+
         Route::post('/member/qr-token', function (Request $request) {
             $member = $request->user();
             abort_unless($member->role === 'member' && $member->branch_id, 403);
