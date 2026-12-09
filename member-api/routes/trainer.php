@@ -63,6 +63,16 @@ Route::prefix('v1/trainer')->group(function () {
 
             return DB::table('trainer_client_assignments as a')->join('users as m', 'm.id', '=', 'a.member_id')->leftJoin('branches as b', 'b.id', '=', 'a.branch_id')->where('a.trainer_id', $user->id)->where('a.branch_id', $profile->branch_id)->where('a.status', 'active')->select('m.id', 'm.member_code', 'm.name', 'm.email', 'b.name as branch_name', 'a.started_at')->orderBy('m.name')->paginate(20);
         });
+        Route::get('/nutrition-items', function (Request $request) use ($trainer) {
+            [, $profile] = $trainer($request);
+            return DB::table('nutrition_items')->where('branch_id', $profile->branch_id)->where('is_published', true)->orderBy('category')->orderBy('name')->get();
+        });
+        Route::post('/nutrition-items', function (Request $request) use ($trainer) {
+            [, $profile] = $trainer($request);
+            $data = $request->validate(['name' => ['required','string','max:140'], 'category' => ['required','string','max:80'], 'calories' => ['required','integer','min:0','max:10000'], 'protein_g' => ['required','numeric','min:0','max:1000'], 'carbs_g' => ['required','numeric','min:0','max:1000'], 'fat_g' => ['required','numeric','min:0','max:1000'], 'notes' => ['nullable','string','max:1000']]);
+            $id = DB::table('nutrition_items')->insertGetId([...$data, 'branch_id' => $profile->branch_id, 'is_published' => true, 'created_at' => now(), 'updated_at' => now()]);
+            return response()->json(DB::table('nutrition_items')->find($id), 201);
+        });
         Route::get('/exercises', function (Request $request) use ($trainer) {
             $trainer($request);
 
