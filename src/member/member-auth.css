@@ -110,6 +110,10 @@
 .member-auth-screen:after{opacity:.3;background:radial-gradient(circle at 78% 48%,#ed174018 0 1px,transparent 2px),radial-gradient(circle at 77% 48%,transparent 0 115px,#4d7ea520 116px 117px,transparent 118px 150px,#4d7ea512 151px 152px,transparent 153px)}
 .auth-story>.member-kicker{color:#637285}.auth-story h1{color:#101820}.auth-story>p{color:#5d6d7e}.auth-story-footer{color:#718094}.auth-story-footer svg{color:#6f9335}
 .auth-panel{border-color:#d8e0e7;background:#fffffff2;box-shadow:0 28px 75px #1830471c;backdrop-filter:blur(15px)}
+.auth-panel{background:linear-gradient(145deg,#fffffffa,#f7fafc);box-shadow:0 28px 75px #1830471c, inset 0 1px #ffffff}
+.auth-submit{background:linear-gradient(135deg,#ed1744,#c81038)!important;color:#fff!important;min-height:48px;border-radius:8px;box-shadow:0 12px 24px #ed17443d;transition:transform .2s ease,box-shadow .2s ease,filter .2s ease}
+.auth-submit:hover{filter:brightness(1.04);transform:translateY(-2px);box-shadow:0 16px 30px #ed17444d}
+.auth-panel{overflow-y:auto;overflow-x:hidden;scrollbar-color:#9aaaba transparent}
 .auth-panel:hover{border-color:#9bb46b;box-shadow:0 35px 85px #18304725,0 0 0 1px #9bb46b22}
 .auth-panel-head h2{color:#101820}.auth-panel-head p{color:#657487}
 .member-auth-form>label,.auth-two-fields label{color:#526274}.member-auth-form input:not([type=checkbox]),.member-auth-form select{border-color:#cbd6df;background:#f8fafb;color:#14212d}.member-auth-form input::placeholder{color:#8795a4}.member-auth-form select:invalid{color:#768698}.member-auth-form input:focus,.member-auth-form select:focus{border-color:#7f9e48;box-shadow:0 0 0 3px #9fbd5d2b}
