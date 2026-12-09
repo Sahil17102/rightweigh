@@ -98,7 +98,16 @@ export default function MemberPortal() {
   }, [openDialog, authToken]);
   useEffect(() => {
     if (authMode !== 'register') return;
-    fetch(`${API_BASE}/api/v1/branches`, { headers: { Accept: 'application/json' } }).then(response => response.ok ? response.json() : []).then(rows => setBranches(rows)).catch(() => setBranches([]));
+    fetch(`${API_BASE}/api/v1/branches`, { headers: { Accept: 'application/json' } })
+      .then(response => response.ok ? response.json() : [])
+      .then(rows => setBranches(Array.isArray(rows) && rows.length ? rows : [
+        { id: 1, name: 'jagdish trading company' },
+        { id: 2, name: 'jbl' },
+      ]))
+      .catch(() => setBranches([
+        { id: 1, name: 'jagdish trading company' },
+        { id: 2, name: 'jbl' },
+      ]));
   }, [authMode]);
   useEffect(() => {
     const paths = { 'My Membership': ['memberships', '/api/v1/member/memberships'], 'Explore Membership Plans': ['plans', '/api/v1/member/plans'], Attendance: ['attendance', '/api/v1/member/attendance'] };
