@@ -66,6 +66,12 @@ const writePermissionForScreen = {
 function dateText(value) { if (!value) return '—'; const date = new Date(value); return Number.isNaN(date.valueOf()) ? value : date.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: value.includes?.(':') ? 'short' : undefined }); }
 function money(value, paise = false) { if (value == null || value === '') return '—'; const amount = Number(value) / (paise ? 100 : 1); return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount); }
 
+function listPayload(value) {
+  if (Array.isArray(value)) return value;
+  if (Array.isArray(value?.data)) return value.data;
+  if (Array.isArray(value?.data?.data)) return value.data.data;
+  return [];
+}
 export default function BranchAdminPortal() {
   const [admin, setAdmin] = useState(null); const [branches, setBranches] = useState([]); const [branchId, setBranchId] = useState('');
   const [screen, setScreen] = useState('Dashboard'); const [dashboard, setDashboard] = useState(null); const [rows, setRows] = useState([]);
@@ -97,13 +103,13 @@ export default function BranchAdminPortal() {
         const [assignments, trainers, members] = await Promise.all([
           request('/api/v1/admin/trainer-assignments', { branchId }), request('/api/v1/admin/trainers', { branchId }), request('/api/v1/admin/members', { branchId }),
         ]);
-        setRows(Array.isArray(assignments) ? assignments : assignments.data || []);
-        setAssignmentOptions({ trainers: trainers || [], members: members.data || [] });
+        setRows(listPayload(assignments));
+        setAssignmentOptions({ trainers: listPayload(trainers), members: listPayload(members), plans: [] });
         return;
       }
       const endpoint = name === 'Reports' ? '/reports/attendance' : apiByScreen[name];
       const result = await request(`/api/v1/admin${endpoint}`, { branchId });
-      setRows(Array.isArray(result) ? result : result.data || []);
+      setRows(listPayload(result));
     } catch (e) { setRows([]); setError(e.message); }
   }, [branchId, screen]);
   useEffect(() => { if (!admin || !branchId) return; setError(''); loadDashboard(); loadRows(screen); }, [admin, branchId, screen, loadDashboard, loadRows]);
@@ -130,7 +136,7 @@ export default function BranchAdminPortal() {
       'Support tickets': ['support', { subject: '', description: '', priority: 'normal' }],
     };
     const config = configs[screen]; if (config) { setForm(config[1]); setModal(config[0]); setError(''); }
-    if (screen === 'Members') { try { const [members, plans] = await Promise.all([request('/api/v1/admin/members', { branchId }), request('/api/v1/admin/plans', { branchId })]); const memberRows = members?.data?.length ? members.data : (Array.isArray(members) && members.length ? members : rows); setAssignmentOptions(current => ({ ...current, members: memberRows, plans: plans.data || plans || [] })); setForm({ member_id: '', membership_plan_id: '', starts_on: new Date().toISOString().slice(0, 10) }); setModal('membership'); } catch (e) { const memberRows = Array.isArray(rows) ? rows : []; setAssignmentOptions(current => ({ ...current, members: memberRows })); setForm({ member_id: '', membership_plan_id: '', starts_on: new Date().toISOString().slice(0, 10) }); setModal('membership'); setError(e.message); } }
+    if (screen === 'Members') { try { const [members, plans] = await Promise.all([request('/api/v1/admin/members', { branchId }), request('/api/v1/admin/plans', { branchId })]); const memberRows = listPayload(members).length ? listPayload(members) : rows; setAssignmentOptions(current => ({ ...current, members: memberRows, plans: listPayload(plans) })); setForm({ member_id: '', membership_plan_id: '', starts_on: new Date().toISOString().slice(0, 10) }); setModal('membership'); } catch (e) { setAssignmentOptions(current => ({ ...current, members: rows })); setForm({ member_id: '', membership_plan_id: '', starts_on: new Date().toISOString().slice(0, 10) }); setModal('membership'); setError(e.message); } }
   };
   const submitForm = async event => {
     event.preventDefault(); setBusy(true); setError('');
@@ -177,7 +183,7 @@ export default function BranchAdminPortal() {
     <main className="rw-admin-main"><header className="rw-admin-topbar"><button className="rw-mobile-menu" aria-label="Open navigation" onClick={() => setSidebarOpen(true)}><Menu/></button><button className="rw-sidebar-toggle" aria-label={sidebarPinned ? 'Enable hover collapse' : 'Lock sidebar open'} title={sidebarPinned ? 'Auto-collapse on pointer leave · click to unlock' : 'Hover expands · click to lock open'} onClick={() => setSidebarPinned(value => !value)}>{sidebarPinned ? <PanelLeftClose size={18}/> : <PanelLeftOpen size={18}/>}</button><div className="rw-breadcrumb"><span>Rightweigh</span><i>/</i><strong>{screen}</strong></div><div className="rw-top-actions"><span className="rw-live"><i/> {branchName}</span><NotificationMenu items={announcementNotifications.map(item => ({ id: item.id, title: item.title, detail: item.published_at ? `Published ${dateText(item.published_at)} · ${item.audience || 'Branch update'}` : (item.audience || 'Branch update'), action: () => setScreen('Announcements') }))} onOpen={loadNotifications} onEmptyAction={() => setScreen("Announcements")} onManage={() => setPreferencesOpen(true)}/><button className="rw-theme-toggle" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} title="Toggle colour theme">{theme === 'dark' ? <Sun size={16}/> : <Moon size={16}/>}<span>{theme === 'dark' ? 'Light' : 'Dark'}</span></button><span className="rw-profile-chip">{admin.name.split(' ').map(x => x[0]).join('').slice(0, 2)}</span></div></header>
       <div className="rw-admin-content">{error && <div className="rw-admin-alert" role="alert"><AlertTriangle size={16}/>{error}<button onClick={() => setError('')} aria-label="Dismiss"><X size={15}/></button></div>}{notice && <div className="rw-admin-notice" role="status"><Check size={16}/>{notice}<button onClick={() => setNotice('')} aria-label="Dismiss"><X size={15}/></button></div>}
         {screen === 'Dashboard' ? <DashboardView data={dashboard} branchName={branchName} onNavigate={setScreen} permissions={activePermissions} /> : <section className="rw-admin-page"><div className="rw-page-heading"><div><span className="rw-eyebrow">{branchName.toUpperCase()} / OPERATIONS</span><h1>{pageTitle}</h1><p>{descriptions[screen] || 'Branch records, filtered to your authorized workspace.'}</p></div><div className="rw-page-tools">{screen === 'Inventory' && canCreate && <button className="rw-secondary" onClick={createConfig}><Plus size={16}/> Add product</button>}{creatable.has(screen) && canCreate && <button className="rw-primary" onClick={createConfig}><Plus size={16}/>{createLabel[screen] || 'Add record'}</button>}</div></div>
-          {screen === 'Reports' ? <ReportsView branchId={branchId} canReadFinance={hasPermission('finance.read')} /> : <DataView screen={screen} rows={filteredRows} permissions={activePermissions} onStatus={updateStatus} onStock={recordStock} onAttendance={recordAttendance} onAssignMembership={row => { setForm({ member_id: row.id, membership_plan_id: '', starts_on: new Date().toISOString().slice(0, 10) }); setModal('membership'); request('/api/v1/admin/plans', { branchId }).then(result => setAssignmentOptions(current => ({ ...current, plans: result.data || result || [] }))).catch(e => setError(e.message)); }} onEdit={editRecord} onDelete={deleteRecord} onMaintenance={openMaintenance} onRefresh={() => loadRows(screen)} />}
+          {screen === 'Reports' ? <ReportsView branchId={branchId} canReadFinance={hasPermission('finance.read')} /> : <DataView screen={screen} rows={filteredRows} permissions={activePermissions} onStatus={updateStatus} onStock={recordStock} onAttendance={recordAttendance} onAssignMembership={row => { setForm({ member_id: row.id, membership_plan_id: '', starts_on: new Date().toISOString().slice(0, 10) }); setAssignmentOptions(current => ({ ...current, members: rows.length ? rows : [row] })); setModal('membership'); request('/api/v1/admin/plans', { branchId }).then(result => setAssignmentOptions(current => ({ ...current, plans: listPayload(result) }))).catch(e => setError(e.message)); }} onEdit={editRecord} onDelete={deleteRecord} onMaintenance={openMaintenance} onRefresh={() => loadRows(screen)} />}
         </section>}
       </div><footer className="rw-admin-footer"><span>RIGHTWEIGH · MOVE · LIFT · TRANSFORM</span><span>Local branch workspace · role scoped</span></footer>
     </main>
