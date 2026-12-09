@@ -198,6 +198,24 @@ Route::prefix('v1/admin')->group(function () {
 
             return response()->json(DB::table('membership_plans')->find($id), 201);
         });
+        Route::patch('/plans/{id}', function (Request $request, int $id) use ($scope, $audit) {
+            [$user, $branch] = $scope($request, 'plans.write');
+            $plan = DB::table('membership_plans')->where('id', $id)->where('branch_id', $branch)->first();
+            abort_unless($plan, 404);
+            $d = $request->validate(['name' => ['required', 'string', 'max:120'], 'description' => ['nullable', 'string', 'max:2000'], 'validity_days' => ['required', 'integer', 'min:1', 'max:3650'], 'visit_limit' => ['nullable', 'integer', 'min:1'], 'personal_training_credits' => ['nullable', 'integer', 'min:0', 'max:500'], 'price_paise' => ['required', 'integer', 'min:0'], 'is_available' => ['required', 'boolean']]);
+            DB::table('membership_plans')->where('id', $id)->update([...$d, 'updated_at' => now()]);
+            $audit($branch, $user->id, 'membership_plan.updated', 'membership_plan', $id, $request);
+            return DB::table('membership_plans')->find($id);
+        });
+        Route::delete('/plans/{id}', function (Request $request, int $id) use ($scope, $audit) {
+            [$user, $branch] = $scope($request, 'plans.write');
+            $plan = DB::table('membership_plans')->where('id', $id)->where('branch_id', $branch)->first();
+            abort_unless($plan, 404);
+            abort_if(DB::table('memberships')->where('membership_plan_id', $id)->exists(), 422, 'This plan has membership records. Mark it unavailable instead.');
+            DB::table('membership_plans')->where('id', $id)->delete();
+            $audit($branch, $user->id, 'membership_plan.deleted', 'membership_plan', $id, $request);
+            return response()->noContent();
+        });
         Route::post('/memberships', function (Request $request) use ($scope, $audit) {
             [$user, $branch] = $scope($request, 'plans.write');
             $d = $request->validate(['member_id' => ['required', 'integer'], 'membership_plan_id' => ['required', 'integer'], 'starts_on' => ['required', 'date']]);

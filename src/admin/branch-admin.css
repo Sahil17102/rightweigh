@@ -204,3 +204,4 @@
   .rw-admin-sidebar.is-collapsed .rw-branch-select { height:auto; }
 }
 .rw-admin-brand img{width:58px;height:58px;object-fit:contain;padding:3px;box-sizing:border-box;border-radius:10px;background:#fff}
+.rw-row-actions{display:flex;gap:6px;align-items:center;white-space:nowrap}.rw-row-actions .danger{color:#c42643;border-color:#ed174055}
