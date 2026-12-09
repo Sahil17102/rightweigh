@@ -42,12 +42,16 @@ services:
         sync: false
       - key: MAIL_FROM_ADDRESS
         sync: false
+      - key: OTP_TESTING_ENABLED
+        value: "true"
+      - key: OTP_TEST_EMAIL
+        value: sahilmittal1920@gmail.com
       - key: SUPER_ADMIN_EMAIL
         sync: false
       - key: SUPER_ADMIN_PASSWORD
         sync: false
       - key: CORS_ALLOWED_ORIGINS
-        value: https://rightweigh-1-membership.onrender.com,https://rightweigh-1trainer.onrender.com,https://rightweigh-1branchadmin.onrender.com,https://rightweigh-1superadmin.onrender.com,http://localhost:5173
+        value: https://rightweigh-1.onrender.com,https://rightweigh-1-membership.onrender.com,https://rightweigh-1trainer.onrender.com,https://rightweigh-1branchadmin.onrender.com,https://rightweigh-1superadmin.onrender.com,http://localhost:5173
 
   - type: web
     name: rightweigh-api
