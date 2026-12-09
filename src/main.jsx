@@ -16,6 +16,16 @@ class AppErrorBoundary extends React.Component {
 
   componentDidCatch(error) {
     console.error('Rightweigh workspace failed to render:', error);
+    // A deployment can outlive a browser session. If an old role payload is
+    // malformed, clear it once and reload into the normal sign-in screen
+    // instead of leaving the user on a dead workspace page.
+    const roleKeys = ['rightweigh-super-admin-token', 'rightweigh-branch-admin-token', 'rightweigh-trainer-token'];
+    const hasRoleSession = roleKeys.some(key => localStorage.getItem(key));
+    if (hasRoleSession && !sessionStorage.getItem('rightweigh-session-recovered')) {
+      sessionStorage.setItem('rightweigh-session-recovered', '1');
+      roleKeys.forEach(key => localStorage.removeItem(key));
+      window.location.reload();
+    }
   }
 
   render() {

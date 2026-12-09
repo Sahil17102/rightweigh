@@ -57,7 +57,7 @@ export default function TrainerPortal() {
     if (!localStorage.getItem(TOKEN_KEY)) { setTrainer(null); setLoading(false); return; }
     try {
       const [who, dashboard] = await Promise.all([request('/api/v1/trainer/me'), request('/api/v1/trainer/dashboard')]);
-      setTrainer(who); setData(dashboard); setTasks(dashboard.tasks || []); setPlans(dashboard.plans || []);
+      setTrainer({ ...(who || {}), name: who?.name || who?.email || 'Trainer' }); setData(dashboard || {}); setTasks(dashboard?.tasks || []); setPlans(dashboard?.plans || []);
     } catch (e) { setTrainer(null); setError(e.message); }
     finally { setLoading(false); }
   }, []);

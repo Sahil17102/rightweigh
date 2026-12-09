@@ -84,7 +84,7 @@ export default function BranchAdminPortal() {
   const loadIdentity = useCallback(async () => {
     setLoading(true);
     if (!localStorage.getItem(TOKEN_KEY)) { setAdmin(null); setLoading(false); return; }
-    try { const data = await request('/api/v1/admin/me'); setAdmin(data.admin); setBranches(data.branches || []); setBranchId(String(data.active_branch_id || data.branches?.[0]?.id || '')); }
+    try { const data = await request('/api/v1/admin/me'); const safeAdmin = { ...(data.admin || {}), name: data.admin?.name || data.admin?.email || 'Branch administrator', email: data.admin?.email || '' }; setAdmin(safeAdmin); setBranches(data.branches || []); setBranchId(String(data.active_branch_id || data.branches?.[0]?.id || '')); }
     catch (e) { setAdmin(null); setError(e.message); }
     finally { setLoading(false); }
   }, []);

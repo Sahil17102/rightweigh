@@ -34,6 +34,7 @@ const date = value => value ? new Date(value).toLocaleString('en-IN', { dateStyl
 
 const emptyBranch = { name: '', code: '', timezone: 'Asia/Kolkata', address: '', contact_phone: '', contact_email: '', capacity: '', opens_on: '' };
 const emptyAdmin = { name: '', email: '', phone: '', password: '', branch_id: '', subrole: 'branch_manager' };
+const initials = person => String(person?.name || person?.email || 'Admin').trim().split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase() || 'AD';
 
 export default function SuperAdminPortal() {
   const [admin, setAdmin] = useState(null);
@@ -71,7 +72,7 @@ export default function SuperAdminPortal() {
 
   const loadIdentity = useCallback(async () => {
     if (!localStorage.getItem(TOKEN_KEY)) { setAdmin(null); setLoading(false); return; }
-    try { const result = await request('/api/v1/super-admin/me'); setAdmin(result.admin); setCredentialsForm(current => ({ ...current, email: result.admin.email })); }
+    try { const result = await request('/api/v1/super-admin/me'); const safeAdmin = { ...(result.admin || {}), name: result.admin?.name || result.admin?.email || 'Organization administrator', email: result.admin?.email || '' }; setAdmin(safeAdmin); setCredentialsForm(current => ({ ...current, email: safeAdmin.email })); }
     catch (e) { setAdmin(null); setError(e.message); }
     finally { setLoading(false); }
   }, []);
