@@ -17,7 +17,7 @@ body:has(.landing-page){background:var(--rw-cream)}
 body:has(.landing-page) .announcement{height:38px;background:var(--rw-red);color:#fff;letter-spacing:.16em}
 body:has(.landing-page) .announcement a{color:#fff}
 body:has(.landing-page) .header{height:82px;background:rgba(247,247,243,.94);border-bottom:1px solid #dfe2da;backdrop-filter:blur(16px);position:sticky;top:0}
-body:has(.landing-page) .brand-logo{width:112px}
+body:has(.landing-page) .brand-logo{width:98px;height:64px;object-fit:contain;border-radius:12px;box-shadow:0 5px 16px #0b111b12}
 body:has(.landing-page) .nav-cta{background:var(--rw-navy);border-radius:999px;padding:14px 20px}
 body:has(.landing-page) .nav-join{border-radius:999px}
 body:has(.landing-page) .hero{height:calc(100svh - 120px);min-height:720px;margin:0 18px;border-radius:0 0 28px 28px;background:var(--rw-navy);box-shadow:0 24px 60px #0b111b22}
@@ -107,7 +107,7 @@ body:has(.landing-page) .closing-cta .button-lime{background:var(--rw-navy);box-
 body:has(.landing-page) .footer{background:#070d15}
 @keyframes rw-hero-drift{from{transform:scale(1.01) translate3d(0,0,0)}to{transform:scale(1.06) translate3d(-1.2%,0,0)}}
 @keyframes rw-spin{to{transform:rotate(371deg)}}
-@media(max-width:650px){body:has(.landing-page) .header{height:70px}body:has(.landing-page) .brand-logo{width:94px}body:has(.landing-page) .hero{margin:0 8px;border-radius:0 0 20px 20px;min-height:650px;height:720px}body:has(.landing-page) .hero::before{inset:12px;border-radius:14px}body:has(.landing-page) .hero-content{left:9%;top:16%}body:has(.landing-page) .hero h1{font-size:70px}body:has(.landing-page) .club-band{margin:0 8px;border-radius:20px}body:has(.landing-page) .class-card:nth-child(2),body:has(.landing-page) .class-card:nth-child(3){transform:none}body:has(.landing-page) .training{margin-top:50px}body:has(.landing-page) .membership-image{height:340px}}
+@media(max-width:650px){body:has(.landing-page) .header{height:70px}body:has(.landing-page) .brand-logo{width:84px;height:58px;border-radius:10px}body:has(.landing-page) .hero{margin:0 8px;border-radius:0 0 20px 20px;min-height:650px;height:720px}body:has(.landing-page) .hero::before{inset:12px;border-radius:14px}body:has(.landing-page) .hero-content{left:9%;top:16%}body:has(.landing-page) .hero h1{font-size:70px}body:has(.landing-page) .club-band{margin:0 8px;border-radius:20px}body:has(.landing-page) .class-card:nth-child(2),body:has(.landing-page) .class-card:nth-child(3){transform:none}body:has(.landing-page) .training{margin-top:50px}body:has(.landing-page) .membership-image{height:340px}}
 /* Refined intro palette: lighter, calmer and more editorial. */
 body:has(.landing-page) .landing-page>.intro{background:#f4f6f8;color:#101820}
 body:has(.landing-page) .landing-page>.intro::before{border-color:#ed174426;box-shadow:0 0 0 34px #ed17440b,0 0 0 82px #4d7ea50d,0 0 0 145px #4d7ea508}
