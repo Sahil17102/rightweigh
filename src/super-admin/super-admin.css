@@ -214,3 +214,11 @@
   .rw-sa-page-title > div,.rw-sa-toolbar,.rw-sa-table-wrap,.rw-sa-panel,.rw-sa-stat-card,.rw-sa-health-card { animation: none; }
   .rw-sa-stat-card,.rw-sa-panel,.rw-sa-branch-row,.rw-sa-signal,.rw-sa-theme,.rw-sa-org-chip,.rw-sa-primary { transition: none; }
 }
+/* Stable auto-expanding navigation: preserve content width and keep rail tooltips visible. */
+.rw-sa-app { overflow:visible; }
+.rw-sa-sidebar,.rw-sa-sidebar nav,.rw-sa-side-bottom { min-height:0; }
+.rw-sa-sidebar nav { overscroll-behavior:contain; }
+.rw-sa-app.sidebar-auto .rw-sa-sidebar { position:fixed; inset:0 auto 0 0; width:78px; min-width:78px; height:100vh; z-index:30; box-shadow:8px 0 28px #03060b26; }
+.rw-sa-app.sidebar-auto .rw-sa-sidebar:not(.is-collapsed) { width:268px; min-width:268px; box-shadow:18px 0 45px #03060b88; }
+.rw-sa-app.sidebar-auto .rw-sa-main { margin-left:78px; }
+@media(max-width:760px) { .rw-sa-app.sidebar-auto .rw-sa-sidebar,.rw-sa-app.sidebar-auto .rw-sa-sidebar:not(.is-collapsed) { position:sticky; inset:auto; width:62px; min-width:62px; }.rw-sa-app.sidebar-auto .rw-sa-main { margin-left:0; } }

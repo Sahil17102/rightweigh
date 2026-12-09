@@ -46,3 +46,9 @@
 .member-empty-state{font-size:14px}
 .member-primary{font-size:13px}
 @media(max-width:740px){.member-card-head h2{font-size:19px}.member-card p,.member-card small{font-size:12px}.member-card .member-kicker{font-size:11px}.member-membership-strip .membership-expiry b,.member-membership-strip .membership-visits b{font-size:13px}.member-empty-state{font-size:13px}}
+/* Stable auto-expanding navigation: keep the workspace anchored while the rail opens. */
+.member-nav { min-height:0; overscroll-behavior:contain; }
+.member-app.sidebar-auto .member-sidebar { position:fixed; inset:0 auto 0 0; width:78px; min-height:100vh; z-index:30; box-shadow:8px 0 28px #03060b26; }
+.member-app.sidebar-auto .member-sidebar:not(.sidebar-collapsed) { width:256px; box-shadow:18px 0 45px #03060b88; }
+.member-app.sidebar-auto .member-main { margin-left:78px; }
+@media(max-width:740px) { .member-app.sidebar-auto .member-sidebar { width:min(285px,86vw); }.member-app.sidebar-auto .member-main { margin-left:0; } }
