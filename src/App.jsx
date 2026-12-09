@@ -57,6 +57,7 @@ function Brand({ light = false }) {
 
 function App() {
   const path = window.location.pathname;
+  const query = new URLSearchParams(window.location.search);
   const host = window.location.hostname.toLowerCase();
   if (host === 'rightweigh-1trainer.onrender.com') return <TrainerPortal />;
   if (host === 'rightweigh-1branchadmin.onrender.com') return <BranchAdminPortal />;
@@ -65,6 +66,8 @@ function App() {
   if (path === '/admin' || path.startsWith('/admin/')) return <BranchAdminPortal />;
   if (path === '/trainer' || path.startsWith('/trainer/')) return <TrainerPortal />;
   if (path === '/login' || path === '/member' || path.startsWith('/member/')) return <MemberPortal />;
+  // Keep registration on the root document so static hosts without SPA rewrites do not 404.
+  if (query.get('mode') === 'register') return <MemberPortal />;
   const [menuOpen, setMenuOpen] = useState(false);
   const [play, setPlay] = useState(false);
   const [zip, setZip] = useState('');
@@ -128,7 +131,7 @@ function App() {
         {[['clubs','Our clubs'],['classes','Classes'],['training','Personal training'],['able','Wellbeing'],['membership','Membership'],['blog','Journal']].map(([key,label]) => <button key={key} className={`nav-trigger ${activeNav === key ? 'selected' : ''}`} aria-expanded={activeNav === key} onMouseEnter={() => setActiveNav(key)} onClick={() => setActiveNav(activeNav === key ? '' : key)}>{label}<ChevronDown size={15}/></button>)}
         <button className="nav-icon" aria-label="Search" onClick={() => { setSearchOpen(!searchOpen); setActiveNav(''); }}><Search size={19}/></button>
         <a className="nav-icon" aria-label="Member login" href="/login" onClick={closeMenu}><UserRound size={19}/></a>
-        <a className="nav-join" href="/member?mode=register" onClick={closeMenu}>Join now</a>
+        <a className="nav-join" href="/?mode=register" onClick={closeMenu}>Join now</a>
         <a className="nav-cta" href="/visit-us" onClick={closeMenu}>Book a visit <ArrowUpRight size={15}/></a>
       </nav>
       {activeNav && navMenus[activeNav] && <><button className="mega-backdrop" aria-label="Close menu" onClick={closeMenu}/><section className={`mega-menu mega-${activeNav}`} onMouseLeave={() => setActiveNav('')}><div className="mega-main"><p className="mega-kicker">RIGHTWEIGH / {navMenus[activeNav].title.toUpperCase()}</p>{navMenus[activeNav].categories && <div className="mega-categories">{navMenus[activeNav].categories.map((item, index) => <a className={index === 0 ? 'current' : ''} key={item} href="/classes" onClick={closeMenu}>{item}</a>)}</div>}<div className="mega-links">{navMenus[activeNav].links.map((item, index) => <a key={item} href={activeNav === 'clubs' || item === 'All Rightweigh clubs' ? '/clubs' : activeNav === 'classes' ? '/classes' : activeNav === 'training' ? '/personal-training' : activeNav === 'membership' ? '/membership' : activeNav === 'blog' ? '/blog' : '/able'} onClick={closeMenu}><span>{item}</span><ArrowUpRight size={14}/></a>)}</div></div><div className="mega-feature"><a className="mega-image" href={activeNav === 'clubs' ? '/clubs' : activeNav === 'classes' ? '/classes' : activeNav === 'training' ? '/personal-training' : activeNav === 'membership' ? '/membership' : activeNav === 'blog' ? '/blog' : '/able'} onClick={closeMenu} style={{backgroundImage:`linear-gradient(0deg,#111a 0%,transparent 76%),url(${photo(navMenus[activeNav].image,800)})`}}><span><small>MADE FOR YOUR NEXT MOVE</small><strong>{navMenus[activeNav].feature}</strong></span></a><div className="mega-actions">{navMenus[activeNav].actions.map(([label,url]) => <a key={label} href={url} onClick={closeMenu}>{label}<ArrowRight size={17}/></a>)}</div></div></section></>}
