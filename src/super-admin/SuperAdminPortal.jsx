@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity, AlertTriangle, ArrowDownRight, ArrowRight, ArrowUpRight, Building2, Check, ChevronDown,
   CircleHelp, ClipboardList, CreditCard, Database, FileClock, Gauge, LayoutDashboard, LogOut,
-  Menu, Moon, Plus, Search, Settings2, ShieldCheck, Sun, Users, Wallet, X,
+  Menu, Moon, PanelLeftClose, PanelLeftOpen, Plus, Search, Settings2, ShieldCheck, Sun, Users, Wallet, X,
 } from 'lucide-react';
 import './super-admin.css';
 
@@ -38,6 +38,8 @@ export default function SuperAdminPortal() {
   const [admin, setAdmin] = useState(null);
   const [screen, setScreen] = useState(screenFor(initialScreen()));
   const [theme, setTheme] = useState(() => localStorage.getItem('rightweigh-super-admin-theme') || 'dark');
+  const [sidebarPinned, setSidebarPinned] = useState(() => localStorage.getItem('rightweigh-super-admin-sidebar') !== 'auto');
+  const [sidebarHovered, setSidebarHovered] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -58,6 +60,7 @@ export default function SuperAdminPortal() {
     document.documentElement.dataset.superAdminTheme = theme;
     localStorage.setItem('rightweigh-super-admin-theme', theme);
   }, [theme]);
+  useEffect(() => { localStorage.setItem('rightweigh-super-admin-sidebar', sidebarPinned ? 'pinned' : 'auto'); }, [sidebarPinned]);
 
   const loadIdentity = useCallback(async () => {
     if (!localStorage.getItem(TOKEN_KEY)) { setAdmin(null); setLoading(false); return; }
@@ -180,8 +183,9 @@ export default function SuperAdminPortal() {
     </section><div className="rw-sa-login-footer">RIGHTWEIGH · MOVE · LIFT · TRANSFORM <span>SECURE ORGANIZATION ACCESS</span></div>
   </main>;
 
+  const sidebarCollapsed = !sidebarPinned && !sidebarHovered;
   return <main className="rw-sa-app" data-theme={theme}>
-    <aside className="rw-sa-sidebar"><a className="rw-sa-logo" href="/"><img src="/rightweigh-logo.png" alt="Rightweigh"/><span>SUPER ADMIN</span></a><div className="rw-sa-org-chip"><span><Building2 size={17}/></span><div><b>Rightweigh</b><small>Organization-wide access</small></div><ChevronDown size={15}/></div>
+    <aside className={`rw-sa-sidebar ${sidebarCollapsed ? 'is-collapsed' : ''}`} onMouseEnter={() => setSidebarHovered(true)} onMouseLeave={() => setSidebarHovered(false)}><div className="rw-sa-sidebar-head"><a className="rw-sa-logo" href="/" title="Rightweigh Super Admin"><img src="/rightweigh-logo.png" alt="Rightweigh"/><span>SUPER ADMIN</span></a><button className="rw-sa-sidebar-toggle" type="button" aria-label={sidebarPinned ? 'Enable hover collapse' : 'Lock sidebar open'} title={sidebarPinned ? 'Auto-collapse on pointer leave · click to unlock' : 'Hover expands · click to lock open'} onClick={() => setSidebarPinned(value => !value)}>{sidebarPinned ? <PanelLeftClose size={18}/> : <PanelLeftOpen size={18}/>}<span className="rw-sa-toggle-state">{sidebarPinned ? 'Pinned open' : 'Auto · hover to open'}</span></button></div><div className="rw-sa-org-chip" title="Rightweigh · Organization-wide access"><span><Building2 size={17}/></span><div><b>Rightweigh</b><small>Organization-wide access</small></div><ChevronDown size={15}/></div>
       <nav aria-label="Super Admin sections">{navGroups.map(group => <section key={group.title}><small>{group.title}</small>{group.items.map(([label, Icon]) => <button key={label} title={label} aria-label={label} data-tooltip={label} className={screen === label ? 'active' : ''} onClick={() => navigate(label)}><Icon size={17}/><span>{label}</span>{label === 'Approvals' && <i className="rw-sa-nav-tag">Setup</i>}</button>)}</section>)}</nav>
       <div className="rw-sa-side-bottom"><div className="rw-sa-help" title="Admin guide and support" data-tooltip="Admin guide and support"><CircleHelp size={17}/><span><b>Need a hand?</b><small>Admin guide & support</small></span><ArrowRight size={15}/></div><button className="rw-sa-signout" title="Sign out" onClick={signOut}><LogOut size={17}/>Sign out</button><div className="rw-sa-user" title={`${admin.name} · Super Admin`}><span>{admin.name.split(' ').map(x => x[0]).join('').slice(0, 2)}</span><div><b>{admin.name}</b><small>Super Admin</small></div><ShieldCheck size={16}/></div></div>
     </aside>
