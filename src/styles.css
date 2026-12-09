@@ -10,3 +10,61 @@
 .modal-card{background:#101410}.modal-card video{width:100%;height:100%;object-fit:cover}.modal-card .video-caption{position:absolute;inset:auto 0 0;padding:44px 24px 48px;background:linear-gradient(transparent,#101410b8);display:flex;align-items:flex-start;justify-content:flex-end;flex-direction:column;color:white;pointer-events:none}
 
 .brand{display:inline-flex;align-items:center;flex-shrink:0}.brand-logo{display:block;width:92px;height:auto}.footer-brand .brand-logo{width:126px}@media(max-width:650px){.brand-logo{width:78px}.footer-brand .brand-logo{width:118px}}
+
+/* Premium landing direction: one visual system from hero to footer. */
+:root{--rw-red:#ed1744;--rw-navy:#0b111b;--rw-cream:#f7f7f3;--rw-lime:#c8ed55}
+body:has(.landing-page){background:var(--rw-cream)}
+body:has(.landing-page) .announcement{height:38px;background:var(--rw-red);color:#fff;letter-spacing:.16em}
+body:has(.landing-page) .announcement a{color:#fff}
+body:has(.landing-page) .header{height:82px;background:rgba(247,247,243,.94);border-bottom:1px solid #dfe2da;backdrop-filter:blur(16px);position:sticky;top:0}
+body:has(.landing-page) .brand-logo{width:112px}
+body:has(.landing-page) .nav-cta{background:var(--rw-navy);border-radius:999px;padding:14px 20px}
+body:has(.landing-page) .nav-join{border-radius:999px}
+body:has(.landing-page) .hero{height:min(790px,calc(100vh - 120px));min-height:650px;margin:0 18px;border-radius:0 0 28px 28px;background:var(--rw-navy);box-shadow:0 24px 60px #0b111b22}
+body:has(.landing-page) .hero-image{background-position:center;filter:saturate(.86);animation:rw-hero-drift 16s ease-in-out infinite alternate}
+body:has(.landing-page) .hero-shade{background:linear-gradient(90deg,#07101de8 0%,#07101d9c 40%,#07101d16 78%),linear-gradient(0deg,#07101d66,transparent 50%)}
+body:has(.landing-page) .hero::before{content:"";position:absolute;inset:24px;border:1px solid #ffffff1c;border-radius:20px;z-index:1;pointer-events:none}
+body:has(.landing-page) .hero-content{left:9%;top:19%;max-width:650px;z-index:2}
+body:has(.landing-page) .hero h1{font-size:clamp(72px,8.6vw,132px);line-height:.88;letter-spacing:-.09em}
+body:has(.landing-page) .hero h1 em{color:var(--rw-red)}
+body:has(.landing-page) .hero-copy{font-size:15px;max-width:430px;color:#d9e0e4}
+body:has(.landing-page) .button-lime{background:var(--rw-red);color:#fff;border-radius:999px;padding:17px 22px;box-shadow:0 10px 25px #ed174444}
+body:has(.landing-page) .hero-stamp{width:124px;height:124px;border-color:#ffffff55;z-index:2;animation:rw-spin 18s linear infinite}
+body:has(.landing-page) .stamp-star{color:var(--rw-lime)}
+body:has(.landing-page) .hero-slides{z-index:3}
+body:has(.landing-page) .hero-slides button.active{background:var(--rw-red);width:34px;border-radius:99px}
+body:has(.landing-page) .intro{background:var(--rw-cream);padding-top:132px;padding-bottom:125px}
+body:has(.landing-page) .intro-grid{margin-top:46px}
+body:has(.landing-page) .intro h2{font-size:clamp(64px,7.6vw,110px);line-height:.88}
+body:has(.landing-page) .intro h2 em{color:var(--rw-red)}
+body:has(.landing-page) .intro-copy{border-left:2px solid var(--rw-red);padding-left:30px}
+body:has(.landing-page) .number-strip div{border-radius:16px;background:#fff;box-shadow:0 10px 26px #0b111b0a}
+body:has(.landing-page) .number-strip div::before{background:var(--rw-red);border-radius:16px 16px 0 0}
+body:has(.landing-page) .number-strip strong{color:var(--rw-red);border-color:#ed174455}
+body:has(.landing-page) .club-band{margin:0 18px;border-radius:28px;overflow:hidden;background:var(--rw-navy);min-height:650px}
+body:has(.landing-page) .club-panel{display:flex;flex-direction:column;justify-content:center;padding:90px 13%}
+body:has(.landing-page) .club-panel h2 em{color:var(--rw-lime)}
+body:has(.landing-page) .classes{background:#e9ece7;padding-top:130px}
+body:has(.landing-page) .section-heading h2 em{color:var(--rw-red)}
+body:has(.landing-page) .class-grid{gap:18px}
+body:has(.landing-page) .class-card{height:450px;border-radius:22px;box-shadow:0 16px 34px #0b111b16}
+body:has(.landing-page) .class-card:nth-child(2){transform:translateY(28px)}
+body:has(.landing-page) .class-card:nth-child(3){transform:translateY(56px)}
+body:has(.landing-page) .training{margin-top:115px;min-height:650px;background:var(--rw-lime)}
+body:has(.landing-page) .training-copy{display:flex;flex-direction:column;justify-content:center}
+body:has(.landing-page) .training h2 em{color:var(--rw-red)}
+body:has(.landing-page) .membership{padding-top:130px;padding-bottom:130px;background:var(--rw-cream)}
+body:has(.landing-page) .membership h2 em{color:var(--rw-red)}
+body:has(.landing-page) .membership-image{height:520px;border-radius:24px;box-shadow:0 18px 42px #0b111b1c}
+body:has(.landing-page) .rw-app-promo{background:var(--rw-navy);color:#fff}
+body:has(.landing-page) .member-benefits{background:#eef1ec}
+body:has(.landing-page) .rw-video-stories{background:#111827;color:#fff}
+body:has(.landing-page) .rw-member-stories{background:#f4f4ef}
+body:has(.landing-page) .closing-cta{background:var(--rw-red);padding-top:110px;padding-bottom:110px}
+body:has(.landing-page) .closing-cta .eyebrow{color:#fff}
+body:has(.landing-page) .closing-cta h2 em{color:var(--rw-lime)}
+body:has(.landing-page) .closing-cta .button-lime{background:var(--rw-navy);box-shadow:none}
+body:has(.landing-page) .footer{background:#070d15}
+@keyframes rw-hero-drift{from{transform:scale(1.01) translate3d(0,0,0)}to{transform:scale(1.06) translate3d(-1.2%,0,0)}}
+@keyframes rw-spin{to{transform:rotate(371deg)}}
+@media(max-width:650px){body:has(.landing-page) .header{height:70px}body:has(.landing-page) .brand-logo{width:94px}body:has(.landing-page) .hero{margin:0 8px;border-radius:0 0 20px 20px;min-height:650px;height:720px}body:has(.landing-page) .hero::before{inset:12px;border-radius:14px}body:has(.landing-page) .hero-content{left:9%;top:16%}body:has(.landing-page) .hero h1{font-size:70px}body:has(.landing-page) .club-band{margin:0 8px;border-radius:20px}body:has(.landing-page) .class-card:nth-child(2),body:has(.landing-page) .class-card:nth-child(3){transform:none}body:has(.landing-page) .training{margin-top:50px}body:has(.landing-page) .membership-image{height:340px}}
