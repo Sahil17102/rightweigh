@@ -8,7 +8,7 @@ import {
 import './branch-admin.css';
 import NotificationMenu from '../shared/NotificationMenu';
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'https://rightweigh-core-api.onrender.com').replace(/\/$/, '');
 const TOKEN_KEY = 'rightweigh-branch-admin-token';
 async function request(path, { branchId, ...options } = {}) {
   const method = (options.method || 'GET').toUpperCase();

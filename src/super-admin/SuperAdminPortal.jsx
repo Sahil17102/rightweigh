@@ -13,7 +13,7 @@ const navGroups = [
   { title: 'GOVERNANCE', items: [['Audit history', FileClock], ['System health', Gauge], ['Approvals', ClipboardList], ['Account & security', Settings2]] },
 ];
 
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'https://rightweigh-core-api.onrender.com').replace(/\/$/, '');
 const TOKEN_KEY = 'rightweigh-super-admin-token';
 async function request(path, options = {}) {
   const method = (options.method || 'GET').toUpperCase();

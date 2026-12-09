@@ -14,7 +14,7 @@ const navGroups = [
 const initialState = { water: 0, workoutDone: false, weekly: [0, 0, 0, 0, 0, 0, 0], theme: 'light' };
 const loadState = () => { try { return { ...initialState, ...JSON.parse(localStorage.getItem('rightweigh-member-state') || '{}'), theme: localStorage.getItem('rightweigh-member-theme-v2') || 'light' }; } catch { return { ...initialState, theme: localStorage.getItem('rightweigh-member-theme-v2') || 'light' }; } };
 const today = new Intl.DateTimeFormat('en-IN', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
-const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'https://rightweigh-core-api.onrender.com').replace(/\/$/, '');
 const TOKEN_KEY = 'rightweigh-member-token';
 async function memberRequest(path, options = {}) {
   const method = (options.method || 'GET').toUpperCase();
