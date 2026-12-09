@@ -57,6 +57,11 @@ body:has(.landing-page) .membership{padding-top:130px;padding-bottom:130px;backg
 body:has(.landing-page) .membership h2 em{color:var(--rw-red)}
 body:has(.landing-page) .membership-image{height:520px;border-radius:24px;box-shadow:0 18px 42px #0b111b1c}
 body:has(.landing-page) .rw-app-promo{background:var(--rw-navy);color:#fff}
+body:has(.landing-page) .rw-app-promo .app-promo-copy h2{color:#f7f8fb}
+body:has(.landing-page) .rw-app-promo .app-promo-copy h2 em{color:var(--rw-red)}
+body:has(.landing-page) .rw-app-promo .app-promo-copy>p:not(.eyebrow){color:#b7c1ce}
+body:has(.landing-page) .rw-app-promo .app-promo-copy .eyebrow{color:var(--rw-red)}
+body:has(.landing-page) .rw-app-promo .app-promo-note{color:#9aa7b7}
 body:has(.landing-page) .member-benefits{background:#eef1ec}
 body:has(.landing-page) .rw-video-stories{background:#111827;color:#fff}
 body:has(.landing-page) .rw-member-stories{background:#f4f4ef}
