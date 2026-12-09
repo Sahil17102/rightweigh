@@ -62,6 +62,7 @@ export default function SuperAdminPortal() {
   }, [theme]);
 
   const loadIdentity = useCallback(async () => {
+    if (!localStorage.getItem(TOKEN_KEY)) { setAdmin(null); setLoading(false); return; }
     try { const result = await request('/api/v1/super-admin/me'); setAdmin(result.admin); }
     catch (e) { setAdmin(null); setError(e.message); }
     finally { setLoading(false); }

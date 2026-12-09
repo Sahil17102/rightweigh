@@ -49,6 +49,7 @@ export default function TrainerPortal() {
 
   const loadPortal = useCallback(async () => {
     setLoading(true); setError('');
+    if (!localStorage.getItem(TOKEN_KEY)) { setTrainer(null); setLoading(false); return; }
     try {
       const [who, dashboard] = await Promise.all([request('/api/v1/trainer/me'), request('/api/v1/trainer/dashboard')]);
       setTrainer(who); setData(dashboard); setTasks(dashboard.tasks || []); setPlans(dashboard.plans || []);
