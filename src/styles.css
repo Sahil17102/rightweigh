@@ -108,3 +108,19 @@ body:has(.landing-page) .footer{background:#070d15}
 @keyframes rw-hero-drift{from{transform:scale(1.01) translate3d(0,0,0)}to{transform:scale(1.06) translate3d(-1.2%,0,0)}}
 @keyframes rw-spin{to{transform:rotate(371deg)}}
 @media(max-width:650px){body:has(.landing-page) .header{height:70px}body:has(.landing-page) .brand-logo{width:94px}body:has(.landing-page) .hero{margin:0 8px;border-radius:0 0 20px 20px;min-height:650px;height:720px}body:has(.landing-page) .hero::before{inset:12px;border-radius:14px}body:has(.landing-page) .hero-content{left:9%;top:16%}body:has(.landing-page) .hero h1{font-size:70px}body:has(.landing-page) .club-band{margin:0 8px;border-radius:20px}body:has(.landing-page) .class-card:nth-child(2),body:has(.landing-page) .class-card:nth-child(3){transform:none}body:has(.landing-page) .training{margin-top:50px}body:has(.landing-page) .membership-image{height:340px}}
+/* Refined intro palette: lighter, calmer and more editorial. */
+body:has(.landing-page) .landing-page>.intro{background:#f4f6f8;color:#101820}
+body:has(.landing-page) .landing-page>.intro::before{border-color:#ed174426;box-shadow:0 0 0 34px #ed17440b,0 0 0 82px #4d7ea50d,0 0 0 145px #4d7ea508}
+body:has(.landing-page) .landing-page>.intro::after{background:#4d7ea5;box-shadow:0 0 0 8px #4d7ea51c,0 0 25px #4d7ea544}
+body:has(.landing-page) .landing-page>.intro .dark-eyebrow{color:#667486}
+body:has(.landing-page) .landing-page>.intro .section-index{color:#738294}
+body:has(.landing-page) .landing-page>.intro h2{color:#101820}
+body:has(.landing-page) .landing-page>.intro h2 em{color:#ed1744}
+body:has(.landing-page) .landing-page>.intro-copy{background:#ffffffd9;border-color:#dbe2e9;border-left-color:#ed1744;box-shadow:0 18px 42px #12263b12;backdrop-filter:blur(10px)}
+body:has(.landing-page) .landing-page>.intro-copy p{color:#536476}
+body:has(.landing-page) .landing-page>.intro-copy .text-link{color:#101820;border-bottom-color:#ed1744}
+body:has(.landing-page) .landing-page>.intro .number-strip{border-top-color:#d5dde5}
+body:has(.landing-page) .landing-page>.intro .number-strip div{background:#fff;border-color:#e0e6ec;color:#101820;box-shadow:0 14px 30px #12263b12}
+body:has(.landing-page) .landing-page>.intro .number-strip div::before{background:#ed1744}
+body:has(.landing-page) .landing-page>.intro .number-strip span{color:#263746}
+body:has(.landing-page) .landing-page>.intro .number-strip strong{color:#4d7ea5;border-color:#4d7ea544;background:#4d7ea50b}
