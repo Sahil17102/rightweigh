@@ -194,6 +194,12 @@ export default function MemberPortal() {
     try {
       const response = await memberRequest(requestRoute, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       const result = await response.json();
+      if (authMode === 'login' && testingMode && response.status === 403 && result.message === 'Verify your email before signing in.') {
+        const codeResponse = await memberRequest('/api/v1/auth/verification-code?r=testing', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: authForm.email }) });
+        const codeResult = await codeResponse.json();
+        if (!codeResponse.ok) throw new Error(codeResult.message || 'Could not prepare the test verification code.');
+        setDevelopmentOtp(codeResult.development_code || ''); setAuthNotice('Temporary test code is ready below. Email delivery is disabled for this test account.'); setAuthMode('verify'); return;
+      }
       if (!response.ok) throw new Error(result.message || Object.values(result.errors || {})[0]?.[0] || 'Please check your details and try again.');
       if (authMode === 'register') { setDevelopmentOtp(result.development_code || ''); setAuthNotice(result.development_code ? testingMode ? 'Temporary test code is ready below. Email delivery is disabled for this test account.' : 'Local demo code is ready below. In production, the code is sent to your email.' : 'Account created. Check your email for the six-digit verification code.'); setAuthMode('verify'); }
       else if (authMode === 'verify') { setDevelopmentOtp(''); setAuthNotice('Email verified. You can sign in now.'); setAuthMode('login'); }
