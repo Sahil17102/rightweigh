@@ -14,7 +14,7 @@ const homeSlides = [
 ];
 const memberBenefits = [
   { name: 'Fuel & Flow', offer: '15% off your first order', image: 'photo-1540420773420-3366772f4999', type: 'NUTRITION' },
-  { name: 'Built for Athletes', offer: '20% off selected gear', image: 'photo-1599058917212-d750089bc07e', type: 'TRAINING GEAR' },
+  { name: 'Built for Athletes', offer: '20% off selected gear', image: 'photo-1534438327276-14e5300c3a48', type: 'TRAINING GEAR' },
   { name: 'Everyday Recovery', offer: 'Member pricing on recovery', image: 'photo-1544367567-0f2fcb009e0b', type: 'WELLBEING' },
   { name: 'Move More', offer: 'Bring a friend for a free class', image: 'photo-1552674605-db6ffd4facb5', type: 'COMMUNITY' },
   { name: 'Rest & Reset', offer: 'Special rates on wellbeing sessions', image: 'photo-1518611012118-696072aa579a', type: 'RECOVERY' },
@@ -32,7 +32,7 @@ const memberStories = [
 ];
 
 const classes = [
-  { name: 'Strength & conditioning', type: 'BUILD POWER', image: 'photo-1599058917212-d750089bc07e', color: 'lime' },
+  { name: 'Strength & conditioning', type: 'BUILD POWER', image: 'photo-1534438327276-14e5300c3a48', color: 'lime' },
   { name: 'Move with intention', type: 'FIND YOUR FLOW', image: 'photo-1544367567-0f2fcb009e0b', color: 'peach' },
   { name: 'Run your own race', type: 'GO THE DISTANCE', image: 'photo-1538805060514-97d9cc17730c', color: 'blue' },
 ];
@@ -40,7 +40,7 @@ const classes = [
 const navMenus = {
   clubs: { title: 'Find your place', links: ['Central Club', 'Riverside Club', 'Northside Club', 'East Point Club', 'West End Club', 'All Rightweigh clubs'], feature: 'A space that feels like yours', image: 'photo-1571902943202-507ec2618e8f', actions: [['All clubs', '/clubs'], ['Find your nearest club', '/clubs'], ['Book a visit', '/visit-us']] },
   classes: { title: 'Find a class', categories: ['Performance', 'Cardio', 'Cycle', 'Strength', 'Reformer', 'Mind & Body'], links: ['Strength & conditioning', 'Move with intention', 'Run your own race', 'Small group training'], feature: 'Make time for your kind of movement', image: 'photo-1544367567-0f2fcb009e0b', actions: [['View timetable', '/timetable'], ['Explore all classes', '/classes'], ['Meet the coaches', '/personal-training']] },
-  training: { title: 'Personal training', links: ['Find your coach', 'How coaching works', 'One-to-one training', 'Small group coaching'], feature: 'A little guidance goes a long way', image: 'photo-1599058917212-d750089bc07e', actions: [['Explore personal training', '/personal-training'], ['Book a visit', '/visit-us']] },
+  training: { title: 'Personal training', links: ['Find your coach', 'How coaching works', 'One-to-one training', 'Small group coaching'], feature: 'A little guidance goes a long way', image: 'photo-1581009146145-b5ef050c2e1e', actions: [['Explore personal training', '/personal-training'], ['Book a visit', '/visit-us']] },
   able: { title: 'Move well. Feel well.', links: ['Meet the Rightweigh approach', 'Build your strength', 'Move & recover', 'Everyday wellbeing', 'Support for your next step'], feature: 'Good days start with small moves', image: 'photo-1544367567-0f2fcb009e0b', actions: [['Discover Rightweigh', '/able'], ['Find your club', '/clubs']] },
   membership: { title: 'Membership', links: ['Find your membership', 'Everyday access', 'Classes & community', 'Member benefits'], feature: 'Make room for feeling good', image: 'photo-1534438327276-14e5300c3a48', actions: [['Compare memberships', '/membership'], ['Talk to our team', '/visit-us']] },
   blog: { title: 'The journal', links: ['Progress stories', 'Strength', 'Training', 'Wellbeing & recovery', 'Everyday inspiration'], feature: 'Ideas for the way you move', image: 'photo-1517836357463-d25dfeac3438', actions: [['Read the journal', '/blog'], ['Explore classes', '/classes']] },
@@ -170,7 +170,7 @@ function App() {
     </main> : <SecondaryPage path={window.location.pathname}/>}
 
     <footer className="footer"><div className="footer-main"><div className="footer-brand"><Brand light/><p>Room to move.<br/>Space to be you.</p><div className="socials"><a aria-label="Instagram" href="/blog"><Instagram/></a><a aria-label="Facebook" href="/blog"><Facebook/></a><a aria-label="Youtube" href="/blog"><Youtube/></a></div></div><div className="footer-col"><small>EXPLORE</small><a href="/clubs">Our clubs</a><a href="/classes">Classes</a><a href="/personal-training">Personal training</a><a href="/membership">Membership</a></div><div className="footer-col"><small>THE DETAILS</small><a href="/able">About Rightweigh</a><a href="/blog">Journal</a><a href="/login">Member space</a><a href="/visit-us">Get in touch</a></div><div className="footer-news"><small>A NOTE FROM US</small><p>Good things, gym news and the occasional reminder to take a breath.</p><form onSubmit={e => e.preventDefault()}><input aria-label="Email address" type="email" placeholder="Your email address"/><button aria-label="Subscribe"><ArrowRight/></button></form></div></div><div className="footer-bottom"><span>© 2026 RIGHTWEIGH</span><span>MOVE YOUR WAY.</span><div><a href="/able">Privacy</a><a href="/able">Terms</a></div></div></footer>
-    {play && <div className="modal" role="dialog" aria-modal="true" aria-label="Meet Rightweigh"><button className="modal-close" onClick={() => setPlay(false)} aria-label="Close video"><X/></button><div className="modal-card"><video src="https://videos.pexels.com/video-files/3195394/3195394-hd_1920_1080_25fps.mp4" poster={photo('photo-1599058917212-d750089bc07e', 1400)} controls autoPlay playsInline/><div className="video-caption"><p>A little more you, every day.</p><small>RIGHTWEIGH / 01:24</small></div></div></div>}
+    {play && <div className="modal" role="dialog" aria-modal="true" aria-label="Meet Rightweigh"><button className="modal-close" onClick={() => setPlay(false)} aria-label="Close video"><X/></button><div className="modal-card"><video src="https://videos.pexels.com/video-files/3195394/3195394-hd_1920_1080_25fps.mp4" poster={photo('photo-1534438327276-14e5300c3a48', 1400)} controls autoPlay playsInline/><div className="video-caption"><p>A little more you, every day.</p><small>RIGHTWEIGH / 01:24</small></div></div></div>}
   </>;
 }
 
