@@ -53,3 +53,12 @@
 .member-app.sidebar-auto .member-main { margin-left:78px; }
 @media(max-width:740px) { .member-app.sidebar-auto .member-sidebar { width:min(285px,86vw); }.member-app.sidebar-auto .member-main { margin-left:0; } }
 .member-brand img{width:58px;height:55px;object-fit:contain;object-position:center;border-radius:8px;background:#fff;padding:3px;box-sizing:border-box}
+
+/* Professional workspace polish */
+.rw-admin-app,.rw-sa-app,.trainer-app,.member-app{letter-spacing:-.01em}
+.rw-admin-sidebar,.rw-sa-sidebar,.trainer-sidebar,.member-sidebar{box-shadow:8px 0 30px rgba(15,23,42,.06)}
+.rw-panel,.rw-table-card,.rw-kpi,.rw-sa-panel,.rw-sa-stat-card,.trainer-panel,.trainer-stat,.member-card,.member-panel{border-radius:16px;box-shadow:0 12px 32px rgba(15,23,42,.06)}
+.rw-primary,.rw-secondary,.rw-sa-primary,.rw-sa-secondary,.trainer-primary,.member-primary{border-radius:10px;transition:transform .18s ease,box-shadow .18s ease}
+.rw-primary:hover,.rw-sa-primary:hover,.trainer-primary:hover,.member-primary:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(237,23,68,.2)}
+.rw-admin-topbar,.rw-sa-topbar{box-shadow:0 1px 0 rgba(15,23,42,.04)}
+@media(max-width:700px){.rw-admin-content,.rw-sa-content{padding-left:16px;padding-right:16px}.rw-page-heading{align-items:flex-start;flex-direction:column}.rw-page-tools{width:100%;display:flex;flex-wrap:wrap}}
