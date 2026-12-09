@@ -353,6 +353,49 @@ Route::prefix('v1/super-admin')->group(function () {
             return $query->orderBy('name')->paginate(min(max($request->integer('per_page', 50), 1), 100));
         });
 
+        Route::get('/users/{user}/details', function (Request $request, int $user) use ($authorize, $audit) {
+            $actor = $authorize($request);
+            $member = User::query()->leftJoin('branches', 'branches.id', '=', 'users.branch_id')
+                ->where('users.id', $user)->where('users.role', 'member')
+                ->select('users.id', 'users.name', 'users.email', 'users.phone', 'users.role', 'users.branch_id', 'branches.name as branch_name', 'users.member_code', 'users.emergency_contact_name', 'users.emergency_contact_phone', 'users.is_active', 'users.email_verified_at', 'users.terms_accepted_at', 'users.privacy_accepted_at', 'users.health_consent_at', 'users.ai_consent_at', 'users.progress_photo_consent_at', 'users.created_at')
+                ->firstOrFail();
+
+            $memberships = DB::table('memberships')->leftJoin('membership_plans', 'membership_plans.id', '=', 'memberships.membership_plan_id')
+                ->leftJoin('branches', 'branches.id', '=', 'memberships.branch_id')->where('memberships.member_id', $member->id)
+                ->orderByDesc('memberships.starts_on')->orderByDesc('memberships.id')
+                ->get(['memberships.id', 'memberships.status', 'memberships.starts_on', 'memberships.expires_on', 'memberships.price_paise', 'memberships.currency', 'memberships.created_at', 'membership_plans.name as plan_name', 'branches.name as branch_name']);
+
+            $attendance = DB::table('attendance_records')->leftJoin('branches', 'branches.id', '=', 'attendance_records.branch_id')->where('attendance_records.member_id', $member->id);
+            $attendanceSummary = (clone $attendance)->selectRaw('COUNT(*) as total_visits, SUM(CASE WHEN checked_out_at IS NULL THEN 1 ELSE 0 END) as currently_checked_in, MAX(checked_in_at) as last_visit')->first();
+            $attendanceRows = (clone $attendance)->orderByDesc('checked_in_at')->paginate(50, ['attendance_records.id', 'attendance_records.result', 'attendance_records.checked_in_at', 'attendance_records.checked_out_at', 'attendance_records.source', 'branches.name as branch_name'], 'attendance_page');
+
+            $trainerAssignments = DB::table('trainer_client_assignments')->join('users as trainers', 'trainers.id', '=', 'trainer_client_assignments.trainer_id')->leftJoin('branches', 'branches.id', '=', 'trainer_client_assignments.branch_id')->where('trainer_client_assignments.member_id', $member->id)->orderByDesc('trainer_client_assignments.started_at')->get(['trainer_client_assignments.id', 'trainer_client_assignments.status', 'trainer_client_assignments.started_at', 'trainer_client_assignments.ended_at', 'trainers.name as trainer_name', 'trainers.email as trainer_email', 'branches.name as branch_name']);
+
+            $workouts = DB::table('workout_sessions')->where('member_id', $member->id)->orderByDesc('started_at')->limit(50)->get(['id', 'plan_name', 'started_at', 'ended_at', 'status', 'performance_log']);
+            $hydration = DB::table('hydration_entries')->where('member_id', $member->id);
+            $hydrationSummary = (clone $hydration)->selectRaw('COUNT(*) as entries, COALESCE(SUM(millilitres), 0) as total_millilitres, MAX(logged_at) as last_logged_at')->first();
+            $hydrationRows = (clone $hydration)->orderByDesc('logged_at')->limit(50)->get(['id', 'millilitres', 'logged_at']);
+            $consents = DB::table('member_consent_events')->leftJoin('branches', 'branches.id', '=', 'member_consent_events.branch_id')->where('member_id', $member->id)->orderByDesc('effective_at')->get(['member_consent_events.id', 'member_consent_events.consent_type', 'member_consent_events.granted', 'member_consent_events.policy_version', 'member_consent_events.effective_at', 'branches.name as branch_name']);
+            $assessments = DB::table('trainer_assessments')->join('users as trainers', 'trainers.id', '=', 'trainer_assessments.trainer_id')->where('trainer_assessments.member_id', $member->id)->orderByDesc('trainer_assessments.created_at')->limit(25)->get(['trainer_assessments.id', 'trainer_assessments.status', 'trainer_assessments.answers', 'trainer_assessments.safety_note', 'trainer_assessments.submitted_at', 'trainer_assessments.created_at', 'trainers.name as trainer_name']);
+            $plans = DB::table('trainer_workout_plans')->join('users as trainers', 'trainers.id', '=', 'trainer_workout_plans.trainer_id')->where('trainer_workout_plans.member_id', $member->id)->orderByDesc('trainer_workout_plans.assigned_at')->limit(25)->get(['trainer_workout_plans.id', 'trainer_workout_plans.title', 'trainer_workout_plans.description', 'trainer_workout_plans.status', 'trainer_workout_plans.version', 'trainer_workout_plans.schedule', 'trainer_workout_plans.exercises', 'trainer_workout_plans.assigned_at', 'trainers.name as trainer_name']);
+            $freezeRequests = DB::table('membership_freeze_requests')->join('memberships', 'memberships.id', '=', 'membership_freeze_requests.membership_id')->leftJoin('users as reviewers', 'reviewers.id', '=', 'membership_freeze_requests.reviewed_by')->where('memberships.member_id', $member->id)->orderByDesc('membership_freeze_requests.created_at')->get(['membership_freeze_requests.id', 'membership_freeze_requests.starts_on', 'membership_freeze_requests.ends_on', 'membership_freeze_requests.reason', 'membership_freeze_requests.status', 'membership_freeze_requests.reviewed_at', 'membership_freeze_requests.created_at', 'reviewers.name as reviewer_name']);
+
+            $audit($actor, $request, 'member.profile.viewed', 'user', $member->id, 'Super Admin viewed a member profile including attendance and consent records.', $member->branch_id ? (int) $member->branch_id : null, ['member_code' => $member->member_code]);
+
+            return response()->json([
+                'member' => $member,
+                'memberships' => $memberships,
+                'attendance' => ['summary' => $attendanceSummary, 'records' => $attendanceRows],
+                'trainer_assignments' => $trainerAssignments,
+                'workouts' => $workouts,
+                'hydration' => ['summary' => $hydrationSummary, 'records' => $hydrationRows],
+                'consents' => $consents,
+                'assessments' => $assessments,
+                'trainer_plans' => $plans,
+                'membership_freezes' => $freezeRequests,
+            ]);
+        });
+
         Route::get('/audit-logs', function (Request $request) use ($authorize) {
             $authorize($request);
             $query = DB::table('super_admin_audit_logs as log')->leftJoin('users as actor', 'actor.id', '=', 'log.actor_id')
