@@ -3,7 +3,7 @@ services:
     name: rightweigh-core-api
     runtime: docker
     plan: free
-    region: singapore
+    region: oregon
     rootDir: member-api
     dockerfilePath: ./Dockerfile
     healthCheckPath: /up
@@ -20,7 +20,7 @@ services:
         value: pgsql
       - key: DB_URL
         fromDatabase:
-          name: rightweigh-postgres
+          name: rightweigh
           property: connectionString
       - key: CACHE_STORE
         value: file
@@ -53,7 +53,7 @@ services:
     name: rightweigh-api
     runtime: node
     plan: free
-    region: singapore
+    region: oregon
     buildCommand: npm ci
     startCommand: npm start
     healthCheckPath: /api/health
@@ -64,7 +64,7 @@ services:
         value: https://rightweigh-site.onrender.com
       - key: DATABASE_URL
         fromDatabase:
-          name: rightweigh-postgres
+          name: rightweigh
           property: connectionString
 
   - type: web
@@ -78,8 +78,8 @@ services:
         destination: /index.html
 
 databases:
-  - name: rightweigh-postgres
+  - name: rightweigh
     databaseName: rightweigh
     user: rightweigh
     plan: free
-    region: singapore
+    region: oregon
