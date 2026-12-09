@@ -178,7 +178,7 @@ Route::prefix('v1/admin')->group(function () {
 
         Route::get('/members', function (Request $request) use ($scope) {
             [, $branch] = $scope($request, 'members.read');
-            $query = User::where('branch_id', $branch)->where('role', 'member')->select('id', 'member_code', 'name', 'email', 'phone', 'email_verified_at', 'created_at');
+            $query = User::where(fn ($q) => $q->where('branch_id', $branch)->orWhereNull('branch_id'))->where('role', 'member')->select('id', 'member_code', 'name', 'email', 'phone', 'branch_id', 'email_verified_at', 'created_at');
             if ($request->filled('q')) {
                 $query->where(fn ($q) => $q->where('name', 'like', '%'.$request->string('q').'%')->orWhere('email', 'like', '%'.$request->string('q').'%')->orWhere('phone', 'like', '%'.$request->string('q').'%')->orWhere('member_code', 'like', '%'.$request->string('q').'%'));
             }
@@ -201,7 +201,11 @@ Route::prefix('v1/admin')->group(function () {
         Route::post('/memberships', function (Request $request) use ($scope, $audit) {
             [$user, $branch] = $scope($request, 'plans.write');
             $d = $request->validate(['member_id' => ['required', 'integer'], 'membership_plan_id' => ['required', 'integer'], 'starts_on' => ['required', 'date']]);
-            $member = User::whereKey($d['member_id'])->where('branch_id', $branch)->where('role', 'member')->firstOrFail();
+            $member = User::whereKey($d['member_id'])->where(fn ($q) => $q->where('branch_id', $branch)->orWhereNull('branch_id'))->where('role', 'member')->firstOrFail();
+            if ($member->branch_id === null) {
+                $member->branch_id = $branch;
+                $member->save();
+            }
             $plan = DB::table('membership_plans')->where('id', $d['membership_plan_id'])->where(fn ($q) => $q->whereNull('branch_id')->orWhere('branch_id', $branch))->where('is_available', true)->first();
             abort_unless($plan, 404, 'Choose an available membership plan from this branch.');
             $starts = now()->parse($d['starts_on'])->startOfDay();
