@@ -58,18 +58,29 @@ Route::prefix('v1')->group(function () {
                 throw ValidationException::withMessages(['branch_id' => 'Choose an active club.']);
             }
 
-            $user = User::create([
-                'branch_id' => $data['branch_id'], 'name' => trim($data['name']), 'email' => $email,
-                'phone' => $phone, 'password' => $data['password'], 'role' => 'member',
-                'member_code' => 'RW-'.Str::upper(Str::random(10)),
-                'emergency_contact_name' => $data['emergency_contact_name'] ?? null,
-                'emergency_contact_phone' => isset($data['emergency_contact_phone']) ? preg_replace('/[^+\d]/', '', $data['emergency_contact_phone']) : null,
-                'terms_accepted_at' => now(), 'privacy_accepted_at' => now(),
-                'health_consent_at' => ($data['health_consent'] ?? false) ? now() : null,
-                'ai_consent_at' => ($data['ai_consent'] ?? false) ? now() : null,
-                'progress_photo_consent_at' => ($data['progress_photo_consent'] ?? false) ? now() : null,
-            ]);
-            $developmentCode = $sendEmailCode($user);
+            try {
+                [$user, $developmentCode] = DB::transaction(function () use ($data, $email, $phone, $sendEmailCode) {
+                    $user = User::create([
+                        'branch_id' => $data['branch_id'], 'name' => trim($data['name']), 'email' => $email,
+                        'phone' => $phone, 'password' => $data['password'], 'role' => 'member',
+                        'member_code' => 'RW-'.Str::upper(Str::random(10)),
+                        'emergency_contact_name' => $data['emergency_contact_name'] ?? null,
+                        'emergency_contact_phone' => isset($data['emergency_contact_phone']) ? preg_replace('/[^+\d]/', '', $data['emergency_contact_phone']) : null,
+                        'terms_accepted_at' => now(), 'privacy_accepted_at' => now(),
+                        'health_consent_at' => ($data['health_consent'] ?? false) ? now() : null,
+                        'ai_consent_at' => ($data['ai_consent'] ?? false) ? now() : null,
+                        'progress_photo_consent_at' => ($data['progress_photo_consent'] ?? false) ? now() : null,
+                    ]);
+
+                    return [$user, $sendEmailCode($user)];
+                });
+            } catch (\Throwable $exception) {
+                Log::error('Member registration could not be completed.', ['exception' => $exception::class]);
+
+                return response()->json([
+                    'message' => 'We could not complete registration or send the verification email. Please try again shortly.',
+                ], 503);
+            }
 
             return response()->json(array_filter(['message' => 'Account created. Enter the verification code sent to your email.', 'member_id' => $user->member_code, 'verification_channel' => 'email', 'development_code' => $developmentCode]), 201);
         });
