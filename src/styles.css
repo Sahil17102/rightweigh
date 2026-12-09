@@ -62,6 +62,21 @@ body:has(.landing-page) .rw-app-promo .app-promo-copy h2 em{color:var(--rw-red)}
 body:has(.landing-page) .rw-app-promo .app-promo-copy>p:not(.eyebrow){color:#b7c1ce}
 body:has(.landing-page) .rw-app-promo .app-promo-copy .eyebrow{color:var(--rw-red)}
 body:has(.landing-page) .rw-app-promo .app-promo-note{color:#9aa7b7}
+body:has(.landing-page) .landing-page>.intro{background:var(--rw-navy);color:#fff;overflow:hidden;isolation:isolate}
+body:has(.landing-page) .landing-page>.intro::before{content:"";position:absolute;z-index:-1;width:620px;height:620px;right:-210px;top:-120px;border:1px solid #ed174455;border-radius:50%;box-shadow:0 0 0 34px #ed17440d,0 0 0 82px #ed174408,0 0 0 145px #ed174405}
+body:has(.landing-page) .landing-page>.intro::after{z-index:-1;right:18%;top:20%;width:9px;height:9px;border:0;background:var(--rw-lime);box-shadow:0 0 0 8px #c8ed5522,0 0 25px #c8ed55}
+body:has(.landing-page) .landing-page>.intro .dark-eyebrow{color:#aab5c4}
+body:has(.landing-page) .landing-page>.intro .section-index{color:#95a4b5}
+body:has(.landing-page) .landing-page>.intro h2{color:#f7f8fb}
+body:has(.landing-page) .landing-page>.intro h2 em{color:var(--rw-red)}
+body:has(.landing-page) .landing-page>.intro-copy{border-left-color:var(--rw-red);background:#ffffff08;border:1px solid #ffffff14;border-left:2px solid var(--rw-red);border-radius:18px;padding:28px 30px;backdrop-filter:blur(8px)}
+body:has(.landing-page) .landing-page>.intro-copy p{color:#c2ccd7}
+body:has(.landing-page) .landing-page>.intro-copy .text-link{color:#fff;border-bottom-color:var(--rw-red)}
+body:has(.landing-page) .landing-page>.intro .number-strip{border-top:1px solid #ffffff1c}
+body:has(.landing-page) .landing-page>.intro .number-strip div{background:#141d2a;border-color:#ffffff18;color:#fff;box-shadow:0 15px 32px #00000020}
+body:has(.landing-page) .landing-page>.intro .number-strip div::before{background:var(--rw-red)}
+body:has(.landing-page) .landing-page>.intro .number-strip span{color:#edf1f5}
+body:has(.landing-page) .landing-page>.intro .number-strip strong{color:var(--rw-lime);border-color:#c8ed5566;background:#c8ed5508}
 body:has(.landing-page) .member-benefits{background:#eef1ec}
 body:has(.landing-page) .rw-video-stories{background:#111827;color:#fff}
 body:has(.landing-page) .rw-member-stories{background:#f4f4ef}
