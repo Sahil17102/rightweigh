@@ -124,3 +124,33 @@ body:has(.landing-page) .landing-page>.intro .number-strip div{background:#fff;b
 body:has(.landing-page) .landing-page>.intro .number-strip div::before{background:#ed1744}
 body:has(.landing-page) .landing-page>.intro .number-strip span{color:#263746}
 body:has(.landing-page) .landing-page>.intro .number-strip strong{color:#4d7ea5;border-color:#4d7ea544;background:#4d7ea50b}
+body:has(.landing-page) .rw-proof{display:grid;grid-template-columns:1.1fr .9fr;gap:70px;align-items:end;padding:120px 12.2%;background:#e9eef2;color:#101820;position:relative;overflow:hidden}
+body:has(.landing-page) .rw-proof::after{content:"";position:absolute;width:420px;height:420px;border:1px solid #4d7ea52b;border-radius:50%;right:-120px;top:-180px;box-shadow:0 0 0 32px #4d7ea50b,0 0 0 78px #4d7ea506}
+body:has(.landing-page) .rw-proof-intro{position:relative;z-index:1}
+body:has(.landing-page) .rw-proof h2{font:600 clamp(58px,6.5vw,92px)/.9 Manrope,sans-serif;letter-spacing:-.08em;margin:12px 0 25px}
+body:has(.landing-page) .rw-proof h2 em{font-style:normal;color:#ed1744;font-weight:400}
+body:has(.landing-page) .rw-proof-intro>p:last-child{max-width:390px;color:#536476;line-height:1.75;font-size:14px}
+body:has(.landing-page) .rw-proof-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;position:relative;z-index:1}
+body:has(.landing-page) .rw-proof-stats div{background:#fff;border:1px solid #d9e1e8;border-radius:18px;padding:28px 18px;box-shadow:0 18px 34px #12263b0d}
+body:has(.landing-page) .rw-proof-stats strong{display:block;font:700 clamp(32px,4vw,52px)/1 Manrope,sans-serif;letter-spacing:-.07em;color:#101820}
+body:has(.landing-page) .rw-proof-stats strong span{font-size:.45em;color:#ed1744;margin-left:2px}
+body:has(.landing-page) .rw-proof-stats small{display:block;margin-top:9px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#738294}
+body:has(.landing-page) .rw-reviews{padding:126px 12.2%;background:#f7f7f3;color:#101820}
+body:has(.landing-page) .reviews-heading{display:flex;align-items:end;justify-content:space-between;gap:30px;margin-bottom:45px}
+body:has(.landing-page) .reviews-heading h2{font:600 clamp(58px,6.4vw,88px)/.9 Manrope,sans-serif;letter-spacing:-.08em;margin:13px 0 0}
+body:has(.landing-page) .reviews-heading h2 em{font-style:normal;color:#ed1744;font-weight:400}
+body:has(.landing-page) .reviews-rating{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+body:has(.landing-page) .reviews-rating strong{font:700 54px/1 Manrope,sans-serif;letter-spacing:-.08em}
+body:has(.landing-page) .reviews-rating span,.review-stars{color:#ed1744;letter-spacing:.18em;font-size:13px}
+body:has(.landing-page) .reviews-rating small{color:#738294;font-size:10px}
+body:has(.landing-page) .review-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+body:has(.landing-page) .review-card{background:#fff;border:1px solid #dce3e8;border-radius:20px;padding:28px;min-height:260px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 16px 36px #12263b0b}
+body:has(.landing-page) .review-card blockquote{font:500 18px/1.45 Manrope,sans-serif;letter-spacing:-.03em;margin:22px 0;color:#1c2b39}
+body:has(.landing-page) .review-card footer{border-top:1px solid #e3e7eb;padding-top:18px;display:flex;align-items:center;gap:10px}
+body:has(.landing-page) .review-avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#101820;color:#fff;font-weight:700;font-size:12px}
+body:has(.landing-page) .review-card footer span:nth-child(2){display:flex;flex-direction:column;gap:3px;flex:1}
+body:has(.landing-page) .review-card footer strong{font-size:11px}
+body:has(.landing-page) .review-card footer small{font-size:9px;color:#738294}
+body:has(.landing-page) .review-card footer>b{font-size:11px;color:#ed1744}
+@media(max-width:850px){body:has(.landing-page) .rw-proof{grid-template-columns:1fr;gap:42px;padding:82px 8%}.rw-proof-stats{max-width:620px}body:has(.landing-page) .rw-reviews{padding:82px 8%}.review-grid{grid-template-columns:1fr 1fr!important}}
+@media(max-width:550px){body:has(.landing-page) .rw-proof-stats{grid-template-columns:1fr 1fr}.rw-proof-stats div:last-child{grid-column:1/-1}.reviews-heading{align-items:flex-start!important;flex-direction:column}.reviews-rating{align-items:flex-start!important;text-align:left!important}.review-grid{grid-template-columns:1fr!important}}
