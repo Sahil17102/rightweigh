@@ -4,8 +4,6 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -25,61 +23,23 @@ Route::prefix('v1/super-admin')->group(function () {
             throw ValidationException::withMessages(['login' => 'These details do not match an active Super Admin account.']);
         }
 
-        $code = (string) random_int(100000, 999999);
-        DB::table('super_admin_login_challenges')->where('user_id', $user->id)->whereNull('verified_at')->delete();
-        DB::table('super_admin_login_challenges')->insert([
-            'user_id' => $user->id,
-            'code_hash' => Hash::make($code),
-            'attempts' => 0,
-            'expires_at' => now()->addMinutes(10),
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-        $body = "Your Rightweigh Super Admin verification code is {$code}. It expires in 10 minutes.";
-        $developmentMode = app()->environment('local') || app()->runningUnitTests();
-        if ($developmentMode) {
-            Log::info('Rightweigh local Super Admin verification code', ['user_id' => $user->id, 'code' => $code]);
-        } else {
-            Mail::raw($body, fn ($message) => $message->to($user->email)->subject('Rightweigh Super Admin sign-in code'));
-        }
-
-        return response()->json(array_filter([
-            'message' => 'A verification code has been sent to your registered email.',
-            'challenge' => true,
-            'verification_email' => $user->email,
-            'development_code' => $developmentMode ? $code : null,
-        ]));
-    })->middleware('throttle:5,1');
-
-    Route::post('/auth/verify', function (Request $request) {
-        $data = $request->validate([
-            'login' => ['required', 'email:rfc', 'max:190'],
-            'code' => ['required', 'digits:6'],
-        ]);
-        $user = User::whereRaw('LOWER(email) = ?', [mb_strtolower(trim($data['login']))])->first();
-        abort_unless($user && $user->role === 'super_admin' && $user->is_active, 403, 'This Super Admin account is unavailable.');
-        $challenge = DB::table('super_admin_login_challenges')->where('user_id', $user->id)->whereNull('verified_at')->orderByDesc('id')->first();
-        abort_unless($challenge && $challenge->attempts < 5 && now()->lt($challenge->expires_at), 422, 'This code has expired or is locked. Request a new sign-in code.');
-        DB::table('super_admin_login_challenges')->where('id', $challenge->id)->increment('attempts');
-        if (! Hash::check($data['code'], $challenge->code_hash)) {
-            throw ValidationException::withMessages(['code' => 'That verification code is incorrect.']);
-        }
-
-        DB::transaction(function () use ($challenge, $user, $request): void {
-            DB::table('super_admin_login_challenges')->where('id', $challenge->id)->update(['verified_at' => now(), 'updated_at' => now()]);
+        DB::transaction(function () use ($user, $request): void {
             DB::table('super_admin_audit_logs')->insert([
                 'actor_id' => $user->id,
                 'action' => 'super_admin.login',
                 'subject_type' => 'user',
                 'subject_id' => $user->id,
-                'summary' => 'Super Admin completed password and email-code sign-in.',
-                'metadata' => json_encode(['factor' => 'password+email_otp']),
+                'summary' => 'Super Admin signed in with email and password.',
+                'metadata' => json_encode(['factor' => 'password']),
                 'ip_address' => $request->ip(),
                 'created_at' => now(),
                 'updated_at' => now(),
             ]);
         });
-        return ['admin' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'role' => $user->role], 'token' => $user->createToken('Rightweigh super admin web', ['super-admin'], now()->addDays(1))->plainTextToken];
+        return response()->json([
+            'admin' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'role' => $user->role],
+            'token' => $user->createToken('Rightweigh super admin web', ['super-admin'], now()->addDays(1))->plainTextToken,
+        ]);
     })->middleware('throttle:6,1');
 
     Route::middleware(['auth:sanctum', 'active.account', 'throttle:90,1'])->group(function () {

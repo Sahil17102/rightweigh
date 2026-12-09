@@ -42,9 +42,7 @@ export default function SuperAdminPortal() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [identity, setIdentity] = useState({ login: '', password: '', code: '' });
-  const [developmentCode, setDevelopmentCode] = useState('');
-  const [awaitingCode, setAwaitingCode] = useState(false);
+  const [identity, setIdentity] = useState({ login: '', password: '' });
   const [data, setData] = useState(null);
   const [search, setSearch] = useState('');
   const [modal, setModal] = useState('');
@@ -102,17 +100,12 @@ export default function SuperAdminPortal() {
   const signIn = async event => {
     event.preventDefault(); setBusy(true); setError('');
     try {
-      if (!awaitingCode) {
-        const response = await request('/api/v1/super-admin/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: identity.login, password: identity.password }) });
-        setDevelopmentCode(response.development_code || ''); setIdentity(current => ({ ...current, login: response.verification_email || current.login })); setAwaitingCode(true); setNotice(response.message);
-      } else {
-        const response = await request('/api/v1/super-admin/auth/verify', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: identity.login, code: identity.code }) });
-        localStorage.setItem(TOKEN_KEY, response.token); setAdmin(response.admin); setAwaitingCode(false); setIdentity({ login: identity.login, password: '', code: '' }); setDevelopmentCode(''); setNotice('Secure sign-in complete.');
-      }
+      const response = await request('/api/v1/super-admin/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ login: identity.login, password: identity.password }) });
+      localStorage.setItem(TOKEN_KEY, response.token); setAdmin(response.admin); setIdentity({ login: identity.login, password: '' }); setNotice('Signed in securely.');
     } catch (exception) { setError(exception.message); }
     finally { setBusy(false); }
   };
-  const signOut = async () => { try { await request('/api/v1/super-admin/auth/logout', { method: 'POST' }); } finally { localStorage.removeItem(TOKEN_KEY); setAdmin(null); setData(null); setAwaitingCode(false); } };
+  const signOut = async () => { try { await request('/api/v1/super-admin/auth/logout', { method: 'POST' }); } finally { localStorage.removeItem(TOKEN_KEY); setAdmin(null); setData(null); } };
 
   const saveBranch = async event => {
     event.preventDefault(); setBusy(true); setError('');
@@ -177,12 +170,12 @@ export default function SuperAdminPortal() {
   if (!admin) return <main className="rw-sa-login" data-theme={theme}>
     <div className="rw-sa-login-orbit orbit-a"/><div className="rw-sa-login-orbit orbit-b"/>
     <div className="rw-sa-login-brand"><a href="/"><img src="/rightweigh-logo.png" alt="Rightweigh"/></a><span>ORGANIZATION CONTROL</span></div>
-    <section className="rw-sa-login-copy"><span className="rw-sa-kicker">RIGHTWEIGH · PRIVATE ADMINISTRATION</span><h1>One view.<br/><em>Every club.</em></h1><p>Organization-wide operations, access and oversight in one secure workspace.</p><div className="rw-sa-login-trust"><ShieldCheck size={18}/> Password and email verification required</div></section>
-    <section className="rw-sa-login-card"><div className="rw-sa-card-mark"><Activity size={21}/></div><span className="rw-sa-kicker">SUPER ADMIN ACCESS</span><h2>{awaitingCode ? 'Verify it’s you.' : 'Welcome back.'}</h2><p>{awaitingCode ? `Enter the 6-digit code sent to ${identity.login}.` : 'Sign in with your provisioned organization account.'}</p>
+    <section className="rw-sa-login-copy"><span className="rw-sa-kicker">RIGHTWEIGH · PRIVATE ADMINISTRATION</span><h1>One view.<br/><em>Every club.</em></h1><p>Organization-wide operations, access and oversight in one secure workspace.</p><div className="rw-sa-login-trust"><ShieldCheck size={18}/> Protected organization access</div></section>
+    <section className="rw-sa-login-card"><div className="rw-sa-card-mark"><Activity size={21}/></div><span className="rw-sa-kicker">SUPER ADMIN ACCESS</span><h2>Welcome back.</h2><p>Sign in with your provisioned organization account.</p>
       {error && <div className="rw-sa-alert"><AlertTriangle size={16}/>{error}</div>}{notice && <div className="rw-sa-notice">{notice}</div>}
-      <form onSubmit={signIn}>{!awaitingCode ? <><label>Email or phone<input autoComplete="username" value={identity.login} onChange={event => setIdentity({ ...identity, login: event.target.value })} required/></label><label>Password<input type="password" autoComplete="current-password" value={identity.password} onChange={event => setIdentity({ ...identity, password: event.target.value })} required minLength={12}/></label></> : <><label>Email<input value={identity.login} readOnly/></label><label>Verification code<input inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={identity.code} onChange={event => setIdentity({ ...identity, code: event.target.value.replace(/\D/g, '').slice(0, 6) })} required/></label>{developmentCode && <div className="rw-sa-dev-code"><span>LOCAL DEMO CODE <small>Expires in 10 minutes</small></span><strong>{developmentCode}</strong></div>}</>}
-        <button className="rw-sa-primary" disabled={busy}>{busy ? 'Please wait…' : awaitingCode ? 'Verify and enter' : 'Continue securely'}<ArrowRight size={17}/></button>
-      </form>{awaitingCode && <button className="rw-sa-back" onClick={() => { setAwaitingCode(false); setDevelopmentCode(''); setIdentity({ ...identity, password: '' }); }}>← Back to sign in</button>}
+      <form onSubmit={signIn}><label>Email address<input type="email" autoComplete="username" value={identity.login} onChange={event => setIdentity({ ...identity, login: event.target.value })} required/></label><label>Password<input type="password" autoComplete="current-password" value={identity.password} onChange={event => setIdentity({ ...identity, password: event.target.value })} required minLength={12}/></label>
+        <button className="rw-sa-primary" disabled={busy}>{busy ? 'Please wait…' : 'Sign in securely'}<ArrowRight size={17}/></button>
+      </form>
       <small className="rw-sa-login-foot">Super Admin access is provisioned privately. Public registration cannot grant privileged access.</small>
     </section><div className="rw-sa-login-footer">RIGHTWEIGH · MOVE · LIFT · TRANSFORM <span>SECURE ORGANIZATION ACCESS</span></div>
   </main>;

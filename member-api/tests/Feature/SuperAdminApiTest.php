@@ -11,23 +11,17 @@ class SuperAdminApiTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_password_and_email_code_are_both_required_before_super_admin_dashboard_access(): void
+    public function test_super_admin_can_sign_in_with_email_and_password_without_email_code(): void
     {
         $superAdmin = User::create(['name' => 'Test Super Admin', 'email' => 'super.test@rightweigh.local', 'password' => 'RightweighTest!2026', 'role' => 'super_admin', 'is_active' => true]);
         $browser = ['Origin' => 'http://localhost:5173', 'Referer' => 'http://localhost:5173/super-admin/login'];
 
-        $this->withHeaders($browser)->postJson('/api/v1/super-admin/auth/login', ['login' => $superAdmin->email, 'password' => 'RightweighTest!2026'])
-            ->assertOk()->assertJsonPath('challenge', true)->assertJsonPath('verification_email', $superAdmin->email);
-        $this->getJson('/api/v1/super-admin/dashboard')->assertUnauthorized();
-
-        $challenge = DB::table('super_admin_login_challenges')->where('user_id', $superAdmin->id)->first();
-        $this->withHeaders($browser)->postJson('/api/v1/super-admin/auth/verify', ['login' => $superAdmin->email, 'code' => '000000'])->assertUnprocessable();
-        $this->assertDatabaseHas('super_admin_login_challenges', ['id' => $challenge->id, 'attempts' => 1]);
-        $developmentCode = $this->withHeaders($browser)->postJson('/api/v1/super-admin/auth/login', ['login' => $superAdmin->email, 'password' => 'RightweighTest!2026'])->json('development_code');
-        $login = $this->withHeaders($browser)->postJson('/api/v1/super-admin/auth/verify', ['login' => $superAdmin->email, 'code' => $developmentCode])
+        $this->withHeaders($browser)->postJson('/api/v1/super-admin/auth/login', ['login' => $superAdmin->email, 'password' => 'WrongPassword!2026'])
+            ->assertUnprocessable();
+        $login = $this->withHeaders($browser)->postJson('/api/v1/super-admin/auth/login', ['login' => $superAdmin->email, 'password' => 'RightweighTest!2026'])
             ->assertOk()->assertJsonPath('admin.id', $superAdmin->id)->assertJsonStructure(['token']);
         $this->withToken($login->json('token'))->getJson('/api/v1/super-admin/dashboard')->assertOk();
-        $this->assertDatabaseHas('super_admin_audit_logs', ['actor_id' => $superAdmin->id, 'action' => 'super_admin.login']);
+        $this->assertDatabaseHas('super_admin_audit_logs', ['actor_id' => $superAdmin->id, 'action' => 'super_admin.login', 'summary' => 'Super Admin signed in with email and password.']);
     }
 
     public function test_non_super_admin_cannot_read_organization_dashboard(): void
