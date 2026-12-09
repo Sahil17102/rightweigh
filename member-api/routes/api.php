@@ -165,8 +165,18 @@ Route::prefix('v1')->group(function () {
             $user = $request->user();
             abort_unless($user->role === 'member', 403);
 
-            return ['id' => $user->member_code, 'name' => $user->name, 'email' => $user->email, 'phone' => $user->phone, 'branch_id' => $user->branch_id, 'branch_name' => DB::table('branches')->where('id', $user->branch_id)->value('name'), 'consents' => ['health' => (bool) $user->health_consent_at, 'ai' => (bool) $user->ai_consent_at, 'progress_photo' => (bool) $user->progress_photo_consent_at]];
+            return ['id' => $user->member_code, 'name' => $user->name, 'email' => $user->email, 'phone' => $user->phone, 'blood_group' => $user->blood_group, 'profile_photo_url' => $user->profile_photo_path ? asset('storage/'.$user->profile_photo_path) : null, 'branch_id' => $user->branch_id, 'branch_name' => DB::table('branches')->where('id', $user->branch_id)->value('name'), 'consents' => ['health' => (bool) $user->health_consent_at, 'ai' => (bool) $user->ai_consent_at, 'progress_photo' => (bool) $user->progress_photo_consent_at]];
         });
+        Route::post('/member/profile', function (Request $request) {
+            $member = $request->user();
+            abort_unless($member->role === 'member' && $member->branch_id, 403);
+            $data = $request->validate(['blood_group' => ['nullable', 'string', 'max:8'], 'profile_photo' => ['nullable', 'image', 'max:4096']]);
+            $updates = ['blood_group' => $data['blood_group'] ?? null, 'updated_at' => now()];
+            if ($request->hasFile('profile_photo')) { $updates['profile_photo_path'] = $request->file('profile_photo')->store('member-profiles', 'public'); }
+            User::whereKey($member->id)->update($updates);
+            return ['message' => 'Profile updated.', 'blood_group' => $updates['blood_group'], 'profile_photo_url' => isset($updates['profile_photo_path']) ? asset('storage/'.$updates['profile_photo_path']) : null];
+        });
+
         Route::patch('/member/consents', function (Request $request) {
             $member = $request->user();
             abort_unless($member->role === 'member' && $member->branch_id, 403);

@@ -179,7 +179,7 @@ Route::prefix('v1/admin')->group(function () {
 
         Route::get('/members', function (Request $request) use ($scope) {
             [, $branch] = $scope($request, 'members.read');
-            $query = User::where(fn ($q) => $q->where('branch_id', $branch)->orWhereNull('branch_id'))->where('role', 'member')->select('id', 'member_code', 'name', 'email', 'phone', 'branch_id', 'email_verified_at', 'created_at');
+            $query = User::where(fn ($q) => $q->where('branch_id', $branch)->orWhereNull('branch_id'))->where('role', 'member')->select('id', 'member_code', 'name', 'email', 'phone', 'blood_group', 'profile_photo_path', 'branch_id', 'email_verified_at', 'created_at');
             if ($request->filled('q')) {
                 $query->where(fn ($q) => $q->where('name', 'like', '%'.$request->string('q').'%')->orWhere('email', 'like', '%'.$request->string('q').'%')->orWhere('phone', 'like', '%'.$request->string('q').'%')->orWhere('member_code', 'like', '%'.$request->string('q').'%'));
             }
