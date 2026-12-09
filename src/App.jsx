@@ -37,9 +37,9 @@ const classes = [
   { name: 'Run your own race', type: 'GO THE DISTANCE', image: 'photo-1538805060514-97d9cc17730c', color: 'blue' },
 ];
 const reviews = [
-  { quote: 'The first gym where I feel completely at home. Every session leaves me stronger and more confident.', name: 'Priya S.', detail: 'Member since 2023', rating: '5.0' },
-  { quote: 'The coaches listen, the space feels welcoming and the classes keep me coming back every week.', name: 'Daniel R.', detail: 'Member since 2022', rating: '5.0' },
-  { quote: 'Rightweigh helped me build a routine that fits real life. Small wins finally feel like progress.', name: 'Maya K.', detail: 'Member since 2024', rating: '5.0' },
+  { quote: 'The first gym where I feel completely at home. Every session leaves me stronger and more confident.', name: 'Priya S.', detail: 'Member since 2023', rating: '5.0', image: 'photo-1534528741775-53994a69daeb' },
+  { quote: 'The coaches listen, the space feels welcoming and the classes keep me coming back every week.', name: 'Daniel R.', detail: 'Member since 2022', rating: '5.0', image: 'photo-1500648767791-00dcc994a43e' },
+  { quote: 'Rightweigh helped me build a routine that fits real life. Small wins finally feel like progress.', name: 'Maya K.', detail: 'Member since 2024', rating: '5.0', image: 'photo-1524504388940-b1c1722653e1' },
 ];
 
 const navMenus = {
@@ -173,7 +173,7 @@ function App() {
 
       <section className="rw-proof" aria-label="Rightweigh member proof"><div className="rw-proof-intro"><p className="eyebrow dark-eyebrow">THE RIGHTWEIGH DIFFERENCE</p><h2>Made for real life.<br/><em>Backed by people.</em></h2><p>A considered space, expert support and a community that makes showing up feel easy.</p></div><div className="rw-proof-stats"><div><strong>4.9<span>/5</span></strong><small>Member rating</small></div><div><strong>35<span>+</span></strong><small>Weekly classes</small></div><div><strong>12<span>k</span></strong><small>Community members</small></div></div></section>
 
-      <section className="rw-reviews" aria-labelledby="reviews-title"><div className="reviews-heading"><div><p className="eyebrow dark-eyebrow">WHAT MEMBERS SAY</p><h2 id="reviews-title">Good energy,<br/><em>real results.</em></h2></div><div className="reviews-rating"><strong>4.9</strong><span>★★★★★</span><small>Based on member feedback</small></div></div><div className="review-grid">{reviews.map(review => <article className="review-card" key={review.name}><div className="review-stars" aria-label={`${review.rating} out of 5 stars`}>★★★★★</div><blockquote>“{review.quote}”</blockquote><footer><span className="review-avatar">{review.name.charAt(0)}</span><span><strong>{review.name}</strong><small>{review.detail}</small></span><b>{review.rating}</b></footer></article>)}</div></section>
+      <section className="rw-reviews" aria-labelledby="reviews-title"><div className="reviews-heading"><div><p className="eyebrow dark-eyebrow">WHAT MEMBERS SAY</p><h2 id="reviews-title">Good energy,<br/><em>real results.</em></h2></div><div className="reviews-rating"><strong>4.9</strong><span>★★★★★</span><small>Based on member feedback</small></div></div><div className="review-grid">{reviews.map(review => <article className="review-card" key={review.name}><div className="review-stars" aria-label={`${review.rating} out of 5 stars`}>★★★★★</div><blockquote>“{review.quote}”</blockquote><footer><span className="review-avatar" style={{backgroundImage:`url(${photo(review.image,160)})`}} aria-hidden="true"/><span><strong>{review.name}</strong><small>{review.detail}</small></span><b>{review.rating}</b></footer></article>)}</div></section>
 
       <section className="closing-cta"><div><p className="eyebrow">YOUR FIRST STEP CAN BE A SMALL ONE</p><h2>Ready when<br/>you <em>are.</em></h2></div><a className="button button-lime" href="#clubs">Come take a look <ArrowRight size={17}/></a><span className="closing-mark">RW<span>®</span></span></section>
     </main> : <SecondaryPage path={window.location.pathname}/>}
