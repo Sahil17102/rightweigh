@@ -130,7 +130,7 @@ export default function BranchAdminPortal() {
       'Support tickets': ['support', { subject: '', description: '', priority: 'normal' }],
     };
     const config = configs[screen]; if (config) { setForm(config[1]); setModal(config[0]); setError(''); }
-    if (screen === 'Members') { try { const [members, plans] = await Promise.all([request('/api/v1/admin/members', { branchId }), request('/api/v1/admin/plans', { branchId })]); setAssignmentOptions(current => ({ ...current, members: members.data || members || [], plans: plans.data || plans || [] })); setForm({ member_id: '', membership_plan_id: '', starts_on: new Date().toISOString().slice(0, 10) }); setModal('membership'); } catch (e) { setError(e.message); } }
+    if (screen === 'Members') { try { const [members, plans] = await Promise.all([request('/api/v1/admin/members', { branchId }), request('/api/v1/admin/plans', { branchId })]); const memberRows = members?.data?.length ? members.data : (Array.isArray(members) && members.length ? members : rows); setAssignmentOptions(current => ({ ...current, members: memberRows, plans: plans.data || plans || [] })); setForm({ member_id: '', membership_plan_id: '', starts_on: new Date().toISOString().slice(0, 10) }); setModal('membership'); } catch (e) { const memberRows = Array.isArray(rows) ? rows : []; setAssignmentOptions(current => ({ ...current, members: memberRows })); setForm({ member_id: '', membership_plan_id: '', starts_on: new Date().toISOString().slice(0, 10) }); setModal('membership'); setError(e.message); } }
   };
   const submitForm = async event => {
     event.preventDefault(); setBusy(true); setError('');
