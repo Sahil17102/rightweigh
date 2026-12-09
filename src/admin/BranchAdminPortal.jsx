@@ -116,7 +116,7 @@ export default function BranchAdminPortal() {
     try { const result = await request('/api/v1/admin/announcements', { branchId }); setAnnouncementNotifications((Array.isArray(result) ? result : result.data || []).filter(item => !item.expires_at || new Date(item.expires_at) >= new Date()).slice(0, 8)); }
     catch { setAnnouncementNotifications([]); }
   };
-  const createConfig = () => {
+  const createConfig = async () => {
     const configs = {
       Leads: ['lead', { name: '', email: '', phone: '', source: 'walk_in', notes: '', follow_up_at: '' }],
       'Trial bookings': ['trial', { guest_name: '', guest_email: '', guest_phone: '', starts_at: '', notes: '' }],
