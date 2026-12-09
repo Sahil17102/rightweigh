@@ -62,6 +62,7 @@ Route::prefix('v1/admin')->group(function () {
             return [
                 'stats' => [
                     'members' => User::where('branch_id', $branch)->where('role', 'member')->count(),
+                    'trainers' => User::where('branch_id', $branch)->where('role', 'trainer')->where('is_active', true)->count(),
                     'active_members' => DB::table('memberships')->where('branch_id', $branch)->where('status', 'active')->whereDate('expires_on', '>=', $today)->count(),
                     'new_leads' => $can('leads.read') ? DB::table('crm_leads')->where('branch_id', $branch)->whereIn('stage', ['new', 'contacted'])->count() : null,
                     'trials_today' => $can('trials.read') ? DB::table('trial_bookings')->where('branch_id', $branch)->whereDate('starts_at', $today)->where('status', 'booked')->count() : null,
@@ -71,6 +72,7 @@ Route::prefix('v1/admin')->group(function () {
                     'low_stock' => $can('inventory.read') ? DB::table('branch_products as p')->where('p.branch_id', $branch)->where('p.is_active', true)->whereRaw('(select coalesce(sum(quantity_delta),0) from inventory_movements m where m.product_id=p.id) <= p.reorder_level')->count() : null,
                 ],
                 'recent_leads' => $can('leads.read') ? DB::table('crm_leads')->where('branch_id', $branch)->orderByDesc('created_at')->limit(5)->get(['id', 'name', 'phone', 'stage', 'source', 'created_at']) : [],
+                'trainers_list' => DB::table('users as u')->join('trainer_profiles as p', 'p.user_id', '=', 'u.id')->where('u.branch_id', $branch)->where('u.role', 'trainer')->where('u.is_active', true)->orderBy('u.name')->limit(12)->get(['u.id', 'u.name', 'u.email', 'p.job_title', 'p.specialization']),
                 'upcoming_trials' => $can('trials.read') ? DB::table('trial_bookings')->where('branch_id', $branch)->where('status', 'booked')->where('starts_at', '>=', now())->orderBy('starts_at')->limit(5)->get(['id', 'guest_name', 'starts_at', 'status']) : [],
                 'low_stock_items' => $can('inventory.read') ? DB::table('branch_products as p')->where('p.branch_id', $branch)->where('p.is_active', true)->select('p.id', 'p.sku', 'p.name', 'p.reorder_level')->selectSub(fn ($q) => $q->from('inventory_movements')->selectRaw('coalesce(sum(quantity_delta),0)')->whereColumn('product_id', 'p.id'), 'quantity_on_hand')->orderBy('quantity_on_hand')->limit(5)->get() : [],
             ];
