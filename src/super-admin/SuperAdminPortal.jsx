@@ -37,7 +37,7 @@ const emptyAdmin = { name: '', email: '', phone: '', password: '', branch_id: ''
 export default function SuperAdminPortal() {
   const [admin, setAdmin] = useState(null);
   const [screen, setScreen] = useState(screenFor(initialScreen()));
-  const [theme, setTheme] = useState(() => localStorage.getItem('rightweigh-super-admin-theme') || 'dark');
+  const [theme, setTheme] = useState(() => localStorage.getItem('rightweigh-super-admin-theme-v2') || 'light');
   const [sidebarPinned, setSidebarPinned] = useState(() => localStorage.getItem('rightweigh-super-admin-sidebar') !== 'auto');
   const [sidebarHovered, setSidebarHovered] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -58,7 +58,7 @@ export default function SuperAdminPortal() {
 
   useEffect(() => {
     document.documentElement.dataset.superAdminTheme = theme;
-    localStorage.setItem('rightweigh-super-admin-theme', theme);
+    localStorage.setItem('rightweigh-super-admin-theme-v2', theme);
   }, [theme]);
   useEffect(() => { localStorage.setItem('rightweigh-super-admin-sidebar', sidebarPinned ? 'pinned' : 'auto'); }, [sidebarPinned]);
 
