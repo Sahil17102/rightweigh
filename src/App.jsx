@@ -59,6 +59,8 @@ function App() {
   const path = window.location.pathname;
   const query = new URLSearchParams(window.location.search);
   const host = window.location.hostname.toLowerCase();
+  const panelTitle = host === 'rightweigh-1trainer.onrender.com' ? 'Trainer Portal' : host === 'rightweigh-1branchadmin.onrender.com' ? 'Branch Admin' : host === 'rightweigh-1superadmin.onrender.com' ? 'Super Admin' : path === '/member' || path.startsWith('/member/') || query.get('mode') === 'register' ? 'Member Space' : 'Find your pace';
+  document.title = `Rightweigh · ${panelTitle}`;
   if (host === 'rightweigh-1trainer.onrender.com') return <TrainerPortal />;
   if (host === 'rightweigh-1branchadmin.onrender.com') return <BranchAdminPortal />;
   if (host === 'rightweigh-1superadmin.onrender.com') return <SuperAdminPortal />;
