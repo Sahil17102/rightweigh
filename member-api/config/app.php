@@ -28,6 +28,10 @@ return [
 
     'env' => env('APP_ENV', 'production'),
 
+    // Temporary Render testing mode: only disclose a code for this exact account.
+    'otp_testing_enabled' => (bool) env('OTP_TESTING_ENABLED', false),
+    'otp_test_email' => mb_strtolower(trim((string) env('OTP_TEST_EMAIL', ''))),
+
     /*
     |--------------------------------------------------------------------------
     | Application Debug Mode

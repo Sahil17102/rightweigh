@@ -17,7 +17,7 @@ require __DIR__.'/super-admin.php';
 
 Route::prefix('v1')->group(function () {
     Route::get('/branches', fn () => DB::table('branches')->where('is_active', true)->orderBy('name')->get(['id', 'name', 'code', 'timezone']));
-    $sendEmailCode = function (User $user): ?string {
+    $sendEmailCode = function (User $user, bool $testingMode = false): ?string {
         $code = (string) random_int(100000, 999999);
         DB::table('member_verification_codes')->where('member_id', $user->id)->where('channel', 'email')->whereNull('verified_at')->delete();
         DB::table('member_verification_codes')->insert(['member_id' => $user->id, 'channel' => 'email', 'code_hash' => Hash::make($code), 'attempts' => 0, 'expires_at' => now()->addMinutes(10), 'created_at' => now(), 'updated_at' => now()]);
@@ -27,6 +27,9 @@ Route::prefix('v1')->group(function () {
 
             return $code;
         }
+        if ($testingMode && config('app.otp_testing_enabled') && hash_equals(config('app.otp_test_email'), mb_strtolower($user->email))) {
+            return $code;
+        }
         Mail::raw($body, fn ($message) => $message->to($user->email)->subject('Your Rightweigh verification code'));
 
         return null;
@@ -34,6 +37,7 @@ Route::prefix('v1')->group(function () {
 
     Route::middleware('throttle:6,1')->group(function () use ($sendEmailCode) {
         Route::post('/auth/register', function (Request $request) use ($sendEmailCode) {
+            $testingMode = $request->query('r') === 'testing';
             $data = $request->validate([
                 'name' => ['required', 'string', 'min:2', 'max:120'],
                 'email' => ['required', 'email:rfc', 'max:190'],
@@ -59,7 +63,7 @@ Route::prefix('v1')->group(function () {
             }
 
             try {
-                [$user, $developmentCode] = DB::transaction(function () use ($data, $email, $phone, $sendEmailCode) {
+                [$user, $developmentCode] = DB::transaction(function () use ($data, $email, $phone, $sendEmailCode, $testingMode) {
                     $user = User::create([
                         'branch_id' => $data['branch_id'], 'name' => trim($data['name']), 'email' => $email,
                         'phone' => $phone, 'password' => $data['password'], 'role' => 'member',
@@ -72,7 +76,7 @@ Route::prefix('v1')->group(function () {
                         'progress_photo_consent_at' => ($data['progress_photo_consent'] ?? false) ? now() : null,
                     ]);
 
-                    return [$user, $sendEmailCode($user)];
+                    return [$user, $sendEmailCode($user, $testingMode)];
                 });
             } catch (\Throwable $exception) {
                 Log::error('Member registration could not be completed.', ['exception' => $exception::class]);
@@ -82,14 +86,14 @@ Route::prefix('v1')->group(function () {
                 ], 503);
             }
 
-            return response()->json(array_filter(['message' => 'Account created. Enter the verification code sent to your email.', 'member_id' => $user->member_code, 'verification_channel' => 'email', 'development_code' => $developmentCode]), 201);
+            return response()->json(array_filter(['message' => $developmentCode ? 'Test account code is ready.' : 'Account created. Enter the verification code sent to your email.', 'member_id' => $user->member_code, 'verification_channel' => 'email', 'development_code' => $developmentCode]), 201);
         });
 
         Route::post('/auth/verification-code', function (Request $request) use ($sendEmailCode) {
             $data = $request->validate(['email' => ['required', 'email:rfc', 'max:190']]);
             $user = User::whereRaw('LOWER(email) = ?', [mb_strtolower(trim($data['email']))])->first();
             abort_unless($user && ! $user->email_verified_at, 404, 'This account does not need email verification.');
-            $developmentCode = $sendEmailCode($user);
+            $developmentCode = $sendEmailCode($user, $request->query('r') === 'testing');
 
             return array_filter(['message' => 'A fresh verification code was sent.', 'development_code' => $developmentCode]);
         });
