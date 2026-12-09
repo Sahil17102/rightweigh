@@ -73,6 +73,7 @@ function App() {
   const [activeStory, setActiveStory] = useState(0);
   const [activeNav, setActiveNav] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
   const benefitsTrack = useRef(null);
   const videoTrack = useRef(null);
   const closeMenu = () => { setMenuOpen(false); setActiveNav(''); };
@@ -81,6 +82,18 @@ function App() {
   useEffect(() => {
     if (!window.location.hash) window.scrollTo(0, 0);
   }, []);
+
+  useEffect(() => {
+    if (!isHome) return;
+    const updateProgress = () => {
+      const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+      setScrollProgress(scrollable > 0 ? (window.scrollY / scrollable) * 100 : 0);
+    };
+    updateProgress();
+    window.addEventListener('scroll', updateProgress, { passive: true });
+    window.addEventListener('resize', updateProgress);
+    return () => { window.removeEventListener('scroll', updateProgress); window.removeEventListener('resize', updateProgress); };
+  }, [isHome]);
 
   useEffect(() => {
     if (!isHome) return;
@@ -107,6 +120,7 @@ function App() {
   }, [isHome]);
 
   return <>
+    <div className="scroll-progress" aria-hidden="true"><i style={{ width: `${scrollProgress}%` }}/></div>
     <div className="announcement">YOUR FIRST WEEK IS ON US <span>—</span> MAKE YOUR NEXT MOVE <a href="/membership">EXPLORE MEMBERSHIP <ArrowRight size={13}/></a></div>
     <header className="header" id="home">
       <Brand />

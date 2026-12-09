@@ -14,6 +14,8 @@
 /* Premium landing direction: one visual system from hero to footer. */
 :root{--rw-red:#ed1744;--rw-navy:#0b111b;--rw-cream:#f7f7f3;--rw-lime:#c8ed55}
 body:has(.landing-page){background:var(--rw-cream)}
+body:has(.landing-page) .scroll-progress{position:fixed;top:0;left:0;right:0;height:3px;background:#ffffff30;z-index:50;pointer-events:none}
+body:has(.landing-page) .scroll-progress i{display:block;height:100%;background:linear-gradient(90deg,#ed1744,#ff4d6d);box-shadow:0 0 12px #ed174466;transition:width .12s ease-out}
 body:has(.landing-page) .announcement{height:38px;background:var(--rw-red);color:#fff;letter-spacing:.16em}
 body:has(.landing-page) .announcement a{color:#fff}
 body:has(.landing-page) .header{height:82px;background:rgba(247,247,243,.94);border-bottom:1px solid #dfe2da;backdrop-filter:blur(16px);position:sticky;top:0}
