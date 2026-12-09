@@ -314,6 +314,35 @@ Route::prefix('v1/super-admin')->group(function () {
             return response()->json(['id' => $admin->id, 'name' => $admin->name, 'email' => $admin->email, 'branch_id' => $admin->branch_id, 'subrole' => $data['subrole'], 'permissions' => $permissions], 201);
         });
 
+        Route::post('/trainers', function (Request $request) use ($authorize, $audit) {
+            $actor = $authorize($request);
+            $data = $request->validate([
+                'name' => ['required', 'string', 'min:2', 'max:120'],
+                'email' => ['required', 'email:rfc', 'max:190', Rule::unique('users', 'email')],
+                'phone' => ['nullable', 'string', 'max:24', Rule::unique('users', 'phone')],
+                'password' => ['required', 'string', 'min:12', 'max:250'],
+                'branch_id' => ['required', 'integer', Rule::exists('branches', 'id')->where('is_active', true)],
+                'job_title' => ['required', 'string', 'max:100'],
+                'specialization' => ['nullable', 'string', 'max:180'],
+            ]);
+            $trainer = DB::transaction(function () use ($data, $actor, $request, $audit): User {
+                $user = User::create([
+                    'name' => trim($data['name']), 'email' => mb_strtolower(trim($data['email'])),
+                    'phone' => ! empty($data['phone']) ? preg_replace('/[^+\d]/', '', $data['phone']) : null,
+                    'password' => $data['password'], 'role' => 'trainer', 'branch_id' => $data['branch_id'],
+                    'member_code' => null, 'is_active' => true,
+                ]);
+                DB::table('trainer_profiles')->insert([
+                    'user_id' => $user->id, 'branch_id' => $data['branch_id'], 'job_title' => $data['job_title'],
+                    'specialization' => $data['specialization'] ?? null, 'availability_status' => 'available',
+                    'created_at' => now(), 'updated_at' => now(),
+                ]);
+                $audit($actor, $request, 'trainer.created', 'user', $user->id, 'Trainer credentials and branch profile were created.', (int) $data['branch_id'], ['job_title' => $data['job_title']]);
+                return $user;
+            });
+            return response()->json(['id' => $trainer->id, 'name' => $trainer->name, 'email' => $trainer->email, 'branch_id' => $trainer->branch_id, 'role' => 'trainer'], 201);
+        });
+
         Route::patch('/users/{user}/status', function (Request $request, int $user) use ($authorize, $audit) {
             $actor = $authorize($request);
             $target = User::findOrFail($user);
