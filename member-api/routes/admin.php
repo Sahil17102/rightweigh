@@ -261,6 +261,24 @@ Route::prefix('v1/admin')->group(function () {
 
             return DB::table('trainer_profiles as p')->join('users as u', 'u.id', '=', 'p.user_id')->where('p.branch_id', $branch)->where('u.role', 'trainer')->where('u.branch_id', $branch)->orderBy('u.name')->get(['u.id', 'u.name', 'u.email', 'p.job_title', 'p.specialization', 'p.availability_status']);
         });
+        Route::post('/trainers', function (Request $request) use ($scope, $audit) {
+            [$actor, $branch] = $scope($request, 'trainer_assignments.write');
+            $data = $request->validate([
+                'name' => ['required', 'string', 'min:2', 'max:120'],
+                'email' => ['required', 'email:rfc', 'max:190', Rule::unique('users', 'email')],
+                'phone' => ['nullable', 'string', 'max:24', Rule::unique('users', 'phone')],
+                'password' => ['required', 'string', 'min:12', 'max:250'],
+                'job_title' => ['required', 'string', 'max:100'],
+                'specialization' => ['nullable', 'string', 'max:180'],
+            ]);
+            $trainer = DB::transaction(function () use ($data, $branch, $actor, $request, $audit): User {
+                $user = User::create(['name' => trim($data['name']), 'email' => mb_strtolower(trim($data['email'])), 'phone' => ! empty($data['phone']) ? preg_replace('/[^+\d]/', '', $data['phone']) : null, 'password' => $data['password'], 'role' => 'trainer', 'branch_id' => $branch, 'member_code' => null, 'is_active' => true]);
+                DB::table('trainer_profiles')->insert(['user_id' => $user->id, 'branch_id' => $branch, 'job_title' => $data['job_title'], 'specialization' => $data['specialization'] ?? null, 'availability_status' => 'available', 'created_at' => now(), 'updated_at' => now()]);
+                $audit($branch, $actor->id, 'trainer.created', 'user', $user->id, $request, ['job_title' => $data['job_title']]);
+                return $user;
+            });
+            return response()->json(['id' => $trainer->id, 'name' => $trainer->name, 'email' => $trainer->email, 'branch_id' => $branch, 'role' => 'trainer'], 201);
+        });
         Route::get('/trainer-assignments', function (Request $request) use ($scope) {
             [, $branch] = $scope($request, 'trainer_assignments.read');
 
