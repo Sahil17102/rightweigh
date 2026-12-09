@@ -191,11 +191,12 @@
 /* Stable auto-expanding navigation: keep the workspace anchored while the rail opens. */
 .rw-admin-sidebar,.rw-admin-nav,.rw-sidebar-bottom { min-height:0; }
 .rw-admin-nav { overscroll-behavior:contain; }
-.rw-admin-app.sidebar-auto { grid-template-columns:78px minmax(0,1fr); }
+.rw-admin-app.sidebar-auto { grid-template-columns:minmax(0,1fr); width:100%; min-width:0; }
+.rw-admin-app.sidebar-auto .rw-admin-main { min-width:0; padding-left:78px; }
 .rw-admin-app.sidebar-auto .rw-admin-sidebar { position:fixed; inset:0 auto 0 0; width:78px; height:100vh; min-height:0; z-index:30; box-shadow:8px 0 28px #03060b26; }
 .rw-admin-app.sidebar-auto .rw-admin-sidebar:not(.is-collapsed) { width:264px; box-shadow:18px 0 45px #03060b88; }
 .rw-branch-select strong { min-width:0; overflow:hidden; color:var(--ra-text); font-size:13px; text-overflow:ellipsis; white-space:nowrap; }
-@media(max-width:760px) { .rw-admin-app.sidebar-auto { grid-template-columns:minmax(0,1fr); }.rw-admin-app.sidebar-auto .rw-admin-sidebar,.rw-admin-app.sidebar-auto .rw-admin-sidebar:not(.is-collapsed),.rw-admin-sidebar.is-collapsed { width:min(300px,86vw); min-width:0; } }
+@media(max-width:760px) { .rw-admin-app.sidebar-auto { grid-template-columns:minmax(0,1fr); }.rw-admin-app.sidebar-auto .rw-admin-main { padding-left:0; }.rw-admin-app.sidebar-auto .rw-admin-sidebar,.rw-admin-app.sidebar-auto .rw-admin-sidebar:not(.is-collapsed),.rw-admin-sidebar.is-collapsed { width:min(300px,86vw); min-width:0; } }
 @media(max-width:760px) {
   .rw-admin-sidebar.is-collapsed .rw-admin-brand span,.rw-admin-sidebar.is-collapsed .rw-branch-select>span,.rw-admin-sidebar.is-collapsed .rw-branch-select select,.rw-admin-sidebar.is-collapsed .rw-branch-select>svg,.rw-admin-sidebar.is-collapsed .rw-admin-search input,.rw-admin-sidebar.is-collapsed .rw-admin-search kbd,.rw-admin-sidebar.is-collapsed .rw-admin-nav section>small,.rw-admin-sidebar.is-collapsed .rw-admin-nav button span,.rw-admin-sidebar.is-collapsed .rw-admin-nav .nav-hint,.rw-admin-sidebar.is-collapsed .rw-help-card>div,.rw-admin-sidebar.is-collapsed .rw-signout,.rw-admin-sidebar.is-collapsed .rw-admin-user div,.rw-admin-sidebar.is-collapsed .rw-admin-user>svg { display:initial; }
   .rw-admin-sidebar.is-collapsed .rw-admin-brand { justify-content:flex-start; padding-inline:8px; }
