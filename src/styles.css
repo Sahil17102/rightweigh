@@ -167,3 +167,16 @@ body:has(.landing-page) .review-card footer small{font-size:9px;color:#738294}
 body:has(.landing-page) .review-card footer>b{font-size:11px;color:#ed1744}
 @media(max-width:850px){body:has(.landing-page) .rw-proof{grid-template-columns:1fr;gap:42px;padding:82px 8%}.rw-proof-visual{min-height:390px!important}.rw-proof-stats{max-width:620px}body:has(.landing-page) .rw-reviews{padding:82px 8%}.review-grid{grid-template-columns:1fr 1fr!important}}
 @media(max-width:550px){body:has(.landing-page) .rw-proof-stats{grid-template-columns:1fr 1fr}.rw-proof-stats div:last-child{grid-column:1/-1}.reviews-heading{align-items:flex-start!important;flex-direction:column}.reviews-rating{align-items:flex-start!important;text-align:left!important}.review-grid{grid-template-columns:1fr!important}}
+@media(max-width:650px){
+  body:has(.landing-page) .hero{height:calc(100svh - 96px);min-height:640px;margin:0 8px;border-radius:0 0 22px 22px}
+  body:has(.landing-page) .hero-image{background-position:65% center}
+  body:has(.landing-page) .hero-content{left:8%;right:8%;top:17%;max-width:340px}
+  body:has(.landing-page) .hero h1{font-size:clamp(58px,15vw,76px);line-height:.88}
+  body:has(.landing-page) .hero-copy{font-size:13px;line-height:1.6;max-width:285px;margin:18px 0 21px}
+  body:has(.landing-page) .hero-actions{gap:14px;flex-wrap:wrap}
+  body:has(.landing-page) .hero-actions .button-lime{padding:15px 18px}
+  body:has(.landing-page) .hero-side,body:has(.landing-page) .hero-stamp{display:none}
+  body:has(.landing-page) .hero-note{top:auto;bottom:72px;left:8%;font-size:9px}
+  body:has(.landing-page) .scroll-cue{bottom:25px;left:8%;font-size:7px}
+  body:has(.landing-page) .hero-slides{right:8%;bottom:27px}
+}
