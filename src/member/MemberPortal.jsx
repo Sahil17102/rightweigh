@@ -239,6 +239,7 @@ export default function MemberPortal() {
   const handleModuleAction = () => {
     const supportMessages = {
       'My Trainer': 'I would like to contact my trainer about my plan.',
+      'Exercise Library': 'I would like help choosing exercises for my plan.',
       'Group Classes': 'I would like to ask about available group classes.',
       'Booking Calendar': 'I would like help booking a class or training session.',
       Payments: 'I would like to review my payments and receipts.',
