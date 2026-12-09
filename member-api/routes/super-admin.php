@@ -70,6 +70,28 @@ Route::prefix('v1/super-admin')->group(function () {
             return ['admin' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'role' => 'Super Admin']];
         });
 
+        Route::patch('/me/credentials', function (Request $request) use ($authorize, $audit) {
+            $actor = $authorize($request);
+            $data = $request->validate([
+                'current_password' => ['required', 'string', 'max:250'],
+                'email' => ['sometimes', 'required', 'email:rfc', 'max:190', Rule::unique('users', 'email')->ignore($actor->id)],
+                'new_password' => ['sometimes', 'required', 'string', 'min:12', 'max:250', 'confirmed'],
+            ]);
+            abort_unless(Hash::check($data['current_password'], $actor->password), 422, 'The current password is incorrect.');
+            $changes = [];
+            if (isset($data['email']) && mb_strtolower($data['email']) !== mb_strtolower($actor->email)) {
+                $changes['email'] = $data['email'];
+            }
+            if (isset($data['new_password'])) {
+                $changes['password'] = Hash::make($data['new_password']);
+            }
+            abort_if($changes === [], 422, 'Enter a new email address or password to update.');
+            $actor->forceFill($changes)->save();
+            $audit($actor, $request, 'super_admin.credentials.updated', 'user', $actor->id, 'Super Admin login credentials were updated.', null, ['fields' => array_keys($changes)]);
+
+            return ['admin' => ['id' => $actor->id, 'name' => $actor->name, 'email' => $actor->email, 'role' => 'Super Admin']];
+        });
+
         Route::post('/auth/logout', function (Request $request) use ($authorize, $audit) {
             $user = $authorize($request);
             $audit($user, $request, 'super_admin.logout', 'user', $user->id, 'Super Admin signed out.');
