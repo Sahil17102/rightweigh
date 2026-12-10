@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -301,15 +302,16 @@ Route::prefix('v1')->group(function () {
         Route::get('/member/support-tickets', function (Request $request) {
             $member = $request->user();
             abort_unless($member->role === 'member' && $member->branch_id, 403);
-            return DB::table('branch_support_tickets')->where('requester_id', $member->id)->where('branch_id', $member->branch_id)->orderByDesc('created_at')->limit(50)->get(['id', 'subject', 'description', 'priority', 'status', 'created_at', 'updated_at']);
+            return DB::table('branch_support_tickets')->where('requester_id', $member->id)->where('branch_id', $member->branch_id)->orderByDesc('created_at')->limit(50)->get(['id', 'subject', 'description', 'attachment_name', 'attachment_path', 'priority', 'status', 'created_at', 'updated_at']);
         });
 
         Route::post('/member/support-tickets', function (Request $request) {
             $member = $request->user();
             abort_unless($member->role === 'member' && $member->branch_id, 403);
-            $data = $request->validate(['subject' => ['required', 'string', 'max:180'], 'description' => ['required', 'string', 'min:3', 'max:4000']]);
-            $id = DB::table('branch_support_tickets')->insertGetId(['branch_id' => $member->branch_id, 'requester_id' => $member->id, 'subject' => $data['subject'], 'description' => $data['description'], 'priority' => 'normal', 'status' => 'open', 'created_at' => now(), 'updated_at' => now()]);
-            return response()->json(['id' => $id, 'status' => 'open', 'message' => 'Your request was sent to the club team.'], 201);
+            $data = $request->validate(['subject' => ['required', 'string', 'max:180'], 'description' => ['required', 'string', 'min:3', 'max:4000'], 'attachment' => ['nullable', 'file', 'max:10240', 'mimes:jpg,jpeg,png,webp,pdf,txt,doc,docx']]);
+            $attachmentPath = $request->hasFile('attachment') ? $request->file('attachment')->store('support-attachments', 'public') : null;
+            $id = DB::table('branch_support_tickets')->insertGetId(['branch_id' => $member->branch_id, 'requester_id' => $member->id, 'subject' => $data['subject'], 'description' => $data['description'], 'attachment_name' => $request->file('attachment')?->getClientOriginalName(), 'attachment_path' => $attachmentPath, 'priority' => 'normal', 'status' => 'open', 'created_at' => now(), 'updated_at' => now()]);
+            return response()->json(['id' => $id, 'status' => 'open', 'attachment_name' => $request->file('attachment')?->getClientOriginalName(), 'message' => 'Your request was sent to the club team.'], 201);
         });
 
         Route::post('/member/qr-token', function (Request $request) {

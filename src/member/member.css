@@ -70,3 +70,5 @@
 
 /* Keep the check-in badge compact and prevent glyph overflow. */
 .qr-mini{overflow:hidden;display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;line-height:1}.qr-mini svg{display:block}.member-checkin>span:nth-child(2){min-width:0;overflow:hidden}.member-checkin>span:nth-child(2) small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.message-attachment{display:grid;gap:7px;margin:5px 0;font-size:10px;color:var(--m-muted)}.message-attachment input{font-size:10px}.message-attachment small{color:var(--m-accent);overflow:hidden;text-overflow:ellipsis}

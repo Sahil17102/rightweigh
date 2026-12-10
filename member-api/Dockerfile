@@ -13,4 +13,4 @@ RUN composer install --no-dev --no-interaction --prefer-dist --optimize-autoload
 
 ENV APP_ENV=production APP_DEBUG=false
 EXPOSE 10000
-CMD ["sh", "-c", "case \"$APP_KEY\" in base64:*) ;; *) export APP_KEY=base64:$APP_KEY ;; esac && php artisan migrate --force && php artisan rightweigh:provision-initial-super-admin && php artisan serve --host=0.0.0.0 --port=${PORT:-10000}"]
+CMD ["sh", "-c", "case \"$APP_KEY\" in base64:*) ;; *) export APP_KEY=base64:$APP_KEY ;; esac && php artisan migrate --force && (php artisan storage:link || true) && php artisan rightweigh:provision-initial-super-admin && php artisan serve --host=0.0.0.0 --port=${PORT:-10000}"]

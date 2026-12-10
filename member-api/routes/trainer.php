@@ -63,6 +63,12 @@ Route::prefix('v1/trainer')->group(function () {
 
             return DB::table('trainer_client_assignments as a')->join('users as m', 'm.id', '=', 'a.member_id')->leftJoin('branches as b', 'b.id', '=', 'a.branch_id')->where('a.trainer_id', $user->id)->where('a.branch_id', $profile->branch_id)->where('a.status', 'active')->select('m.id', 'm.member_code', 'm.name', 'm.email', 'b.name as branch_name', 'a.started_at')->orderBy('m.name')->paginate(20);
         });
+        Route::get('/messages', function (Request $request) use ($trainer) {
+            [$user, $profile] = $trainer($request);
+            return DB::table('branch_support_tickets as t')->join('trainer_client_assignments as a', function ($join) use ($user, $profile) {
+                $join->on('a.member_id', '=', 't.requester_id')->where('a.trainer_id', $user->id)->where('a.branch_id', $profile->branch_id)->where('a.status', 'active');
+            })->join('users as m', 'm.id', '=', 't.requester_id')->where('t.branch_id', $profile->branch_id)->orderByDesc('t.created_at')->limit(50)->get(['t.id', 't.subject', 't.description', 't.attachment_name', 't.attachment_path', 't.status', 't.created_at', 'm.name as member_name', 'm.email as member_email']);
+        });
         Route::get('/nutrition-items', function (Request $request) use ($trainer) {
             [, $profile] = $trainer($request);
             return DB::table('nutrition_items')->where('branch_id', $profile->branch_id)->where('is_published', true)->orderBy('category')->orderBy('name')->get();
