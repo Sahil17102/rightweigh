@@ -198,6 +198,18 @@ Route::prefix('v1/super-admin')->group(function () {
             return $query->orderBy('name')->paginate(min(max($request->integer('per_page', 50), 1), 100));
         });
 
+        Route::get('/announcements', function (Request $request) use ($authorize) {
+            $authorize($request);
+            return DB::table('branch_announcements as a')->leftJoin('branches as b', 'b.id', '=', 'a.branch_id')->orderByDesc('a.created_at')->limit(100)->get(['a.id', 'a.branch_id', 'b.name as branch_name', 'a.title', 'a.body', 'a.audience', 'a.published_at', 'a.expires_at']);
+        });
+        Route::post('/announcements', function (Request $request) use ($authorize, $audit) {
+            $actor = $authorize($request);
+            $data = $request->validate(['branch_id' => ['required', 'integer', 'exists:branches,id'], 'title' => ['required', 'string', 'max:180'], 'body' => ['required', 'string', 'max:4000'], 'audience' => ['required', 'in:members,trainers,staff,all'], 'expires_at' => ['nullable', 'date', 'after_or_equal:today']]);
+            $id = DB::table('branch_announcements')->insertGetId([...$data, 'created_by' => $actor->id, 'published_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+            $audit($actor, $request, 'announcement.published', 'branch_announcement', $id, 'Super Admin published a branch announcement.', (int) $data['branch_id'], ['audience' => $data['audience']]);
+            return response()->json(DB::table('branch_announcements')->find($id), 201);
+        });
+
         Route::post('/branches', function (Request $request) use ($authorize, $audit) {
             $actor = $authorize($request);
             $data = $request->validate([

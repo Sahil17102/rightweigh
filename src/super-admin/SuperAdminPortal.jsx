@@ -10,7 +10,7 @@ import NotificationMenu from '../shared/NotificationMenu';
 const navGroups = [
   { title: 'OVERVIEW', items: [['Executive dashboard', LayoutDashboard], ['Branch comparison', Activity]] },
   { title: 'ORGANIZATION', items: [['Branches', Building2], ['Branch admins', ShieldCheck], ['All users', Users], ['Organization profile', Settings2]] },
-  { title: 'GOVERNANCE', items: [['Audit history', FileClock], ['System health', Gauge], ['Approvals', ClipboardList], ['Account & security', Settings2]] },
+  { title: 'GOVERNANCE', items: [['Audit history', FileClock], ['System health', Gauge], ['Announcements', Mail], ['Approvals', ClipboardList], ['Account & security', Settings2]] },
 ];
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || 'https://rightweigh-core-api.onrender.com').replace(/\/$/, '');
@@ -26,8 +26,8 @@ async function request(path, options = {}) {
 }
 
 const initialScreen = () => window.location.pathname.split('/')[2] || 'dashboard';
-const routeFor = screen => window.location.hostname === 'rightweigh-1superadmin.onrender.com' ? '/' : `/super-admin/${({ 'Executive dashboard': 'dashboard', 'Branch comparison': 'branch-comparison', Branches: 'branches', 'Branch admins': 'admins', 'All users': 'users', 'Organization profile': 'organization', 'Audit history': 'audit', 'System health': 'health', Approvals: 'approvals', 'Account & security': 'account-security' }[screen] || 'dashboard')}`;
-const screenFor = path => ({ dashboard: 'Executive dashboard', 'branch-comparison': 'Branch comparison', branches: 'Branches', admins: 'Branch admins', users: 'All users', organization: 'Organization profile', audit: 'Audit history', health: 'System health', approvals: 'Approvals', 'account-security': 'Account & security' }[path] || 'Executive dashboard');
+const routeFor = screen => window.location.hostname === 'rightweigh-1superadmin.onrender.com' ? '/' : `/super-admin/${({ 'Executive dashboard': 'dashboard', 'Branch comparison': 'branch-comparison', Branches: 'branches', 'Branch admins': 'admins', 'All users': 'users', 'Organization profile': 'organization', 'Audit history': 'audit', 'System health': 'health', Announcements: 'announcements', Approvals: 'approvals', 'Account & security': 'account-security' }[screen] || 'dashboard')}`;
+const screenFor = path => ({ dashboard: 'Executive dashboard', 'branch-comparison': 'Branch comparison', branches: 'Branches', admins: 'Branch admins', users: 'All users', organization: 'Organization profile', audit: 'Audit history', health: 'System health', announcements: 'Announcements', approvals: 'Approvals', 'account-security': 'Account & security' }[path] || 'Executive dashboard');
 const fmt = value => new Intl.NumberFormat('en-IN').format(Number(value || 0));
 const money = value => value == null ? 'Not connected' : new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(Number(value) / 100);
 const date = value => value ? new Date(value).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
@@ -64,6 +64,7 @@ export default function SuperAdminPortal() {
   const [statusFilter, setStatusFilter] = useState('');
   const [branchFilter, setBranchFilter] = useState('');
   const [notificationPrefs, setNotificationPrefs] = useState(() => localStorage.getItem('rightweigh-super-admin-notifications') !== 'off');
+  const [announcementForm, setAnnouncementForm] = useState({ branch_id: '', title: '', body: '', audience: 'all', expires_at: '' });
 
   useEffect(() => {
     document.documentElement.dataset.superAdminTheme = theme;
@@ -103,6 +104,7 @@ export default function SuperAdminPortal() {
         'Organization profile': '/organization',
         'Audit history': `/audit-logs?per_page=50&q=${encodeURIComponent(search)}&page=${page}`,
         'System health': '/system-health',
+        Announcements: '/announcements',
       };
       setData(endpoints[screen] ? await request(`/api/v1/super-admin${endpoints[screen]}`) : null);
     } catch (exception) { setError(exception.message); }
@@ -118,6 +120,7 @@ export default function SuperAdminPortal() {
     finally { setBusy(false); }
   };
   const signOut = async () => { try { await request('/api/v1/super-admin/auth/logout', { method: 'POST' }); } finally { localStorage.removeItem(TOKEN_KEY); setAdmin(null); setData(null); } };
+  const publishAnnouncement = async event => { event.preventDefault(); setBusy(true); setError(''); try { await request('/api/v1/super-admin/announcements', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...announcementForm, branch_id: Number(announcementForm.branch_id), expires_at: announcementForm.expires_at || null }) }); setAnnouncementForm({ branch_id: '', title: '', body: '', audience: 'all', expires_at: '' }); setNotice('Announcement published to the selected Branch Admin workspace.'); await loadData(); } catch (exception) { setError(exception.message); } finally { setBusy(false); } };
 
   const saveBranch = async event => {
     event.preventDefault(); setBusy(true); setError('');
@@ -248,6 +251,7 @@ export default function SuperAdminPortal() {
         {screen === 'Organization profile' && <OrganizationForm data={data} save={saveOrganization} busy={busy}/>}
         {screen === 'Audit history' && <AuditList data={data} search={search} setSearch={setSearch} setPage={setPage}/>}
         {screen === 'System health' && <HealthView data={data}/>}
+        {screen === 'Announcements' && <AnnouncementCenter data={data} branches={branchOptions} form={announcementForm} setForm={setAnnouncementForm} publish={publishAnnouncement} busy={busy}/>}
         {screen === 'Branch comparison' && <BranchComparison data={data}/>}
         {screen === 'Approvals' && <SetupNotice title="Approval workflows are not connected yet" body="The current shared database does not contain verified refund or cross-branch transfer request workflows. This center will show live requests after those workflows and their approval rules are implemented; no sample approvals are shown."/>}
         {screen === 'Account & security' && <AccountSecurity admin={admin} form={credentialsForm} setForm={setCredentialsForm} save={saveCredentials} busy={busy} theme={theme} setTheme={setTheme} notifications={notificationPrefs} setNotifications={value => { setNotificationPrefs(value); localStorage.setItem('rightweigh-super-admin-notifications', value ? 'on' : 'off'); }}/>}
@@ -261,6 +265,9 @@ export default function SuperAdminPortal() {
 }
 
 function PageTitle({ eyebrow, title, copy, action }) { return <div className="rw-sa-page-title"><div><span className="rw-sa-kicker">{eyebrow}</span><h1>{title}</h1><p>{copy}</p></div>{action}</div>; }
+function AnnouncementCenter({ data, branches, form, setForm, publish, busy }) {
+  return <><PageTitle eyebrow="GOVERNANCE / COMMUNICATIONS" title="Keep every branch aligned." copy="Publish an update directly to a selected Branch Admin workspace."/><div className="rw-sa-dashboard-grid"><form className="rw-sa-panel rw-sa-account-form" onSubmit={publish}><span className="rw-sa-kicker">NEW ANNOUNCEMENT</span><div className="rw-sa-form-grid"><label>Branch<select value={form.branch_id} onChange={e => setForm({ ...form, branch_id: e.target.value })} required><option value="">Choose branch</option>{branches.filter(branch => branch.is_active).map(branch => <option key={branch.id} value={branch.id}>{branch.name}</option>)}</select></label><label>Audience<select value={form.audience} onChange={e => setForm({ ...form, audience: e.target.value })}><option value="all">Everyone in branch</option><option value="staff">Branch staff</option><option value="trainers">Trainers</option><option value="members">Members</option></select></label><label className="rw-sa-wide">Title<input value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} required maxLength={180} placeholder="e.g. Holiday timetable update"/></label><label className="rw-sa-wide">Message<textarea rows="5" value={form.body} onChange={e => setForm({ ...form, body: e.target.value })} required maxLength={4000} placeholder="Write the announcement for the branch team..."/></label><label>Expires on<input type="date" value={form.expires_at} onChange={e => setForm({ ...form, expires_at: e.target.value })}/></label></div><div className="rw-sa-profile-footer"><span>Branch Admins will see this in their notification bell and Announcements page.</span><button className="rw-sa-primary" disabled={busy}>{busy ? 'Publishing…' : 'Publish announcement'}<ArrowRight size={16}/></button></div></form><section className="rw-sa-panel"><div className="rw-sa-panel-heading"><div><span className="rw-sa-kicker">RECENT UPDATES</span><h2>Published announcements</h2></div><Mail size={18}/></div>{(data || []).map(item => <article className="rw-sa-signal" key={item.id}><span className="rw-sa-signal-dot blue"/><div><b>{item.title}</b><small>{item.branch_name || 'Branch'} · {item.audience} · {date(item.published_at)}</small><p>{item.body}</p></div></article>)}{!(data || []).length && <p className="rw-sa-empty">No announcements published yet.</p>}</section></div></>;
+}
 function Dashboard({ data, navigate }) {
   if (!data) return <div className="rw-sa-skeleton">Loading organization data…</div>;
   const stats = data.stats;
