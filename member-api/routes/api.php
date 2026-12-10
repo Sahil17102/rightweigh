@@ -176,6 +176,26 @@ Route::prefix('v1')->group(function () {
             User::whereKey($member->id)->update($updates);
             return ['message' => 'Profile updated.', 'blood_group' => $updates['blood_group'], 'profile_photo_url' => isset($updates['profile_photo_path']) ? asset('storage/'.$updates['profile_photo_path']) : null];
         });
+        Route::patch('/member/account', function (Request $request) {
+            $member = $request->user();
+            abort_unless($member->role === 'member' && $member->branch_id, 403);
+            $data = $request->validate([
+                'name' => ['sometimes', 'required', 'string', 'min:2', 'max:120'],
+                'phone' => ['sometimes', 'nullable', 'string', 'max:30'],
+                'current_password' => ['sometimes', 'required_with:new_password', 'string', 'max:250'],
+                'new_password' => ['sometimes', 'required', 'string', 'min:10', 'max:250', 'confirmed'],
+            ]);
+            if (isset($data['new_password']) && ! Hash::check($data['current_password'] ?? '', $member->password)) {
+                throw ValidationException::withMessages(['current_password' => 'The current password is incorrect.']);
+            }
+            $updates = ['updated_at' => now()];
+            if (array_key_exists('name', $data)) $updates['name'] = trim($data['name']);
+            if (array_key_exists('phone', $data)) $updates['phone'] = $data['phone'] ? preg_replace('/[^+\d]/', '', $data['phone']) : null;
+            if (isset($data['new_password'])) $updates['password'] = Hash::make($data['new_password']);
+            if (count($updates) === 1) throw ValidationException::withMessages(['account' => 'Enter a profile detail or a new password.']);
+            User::whereKey($member->id)->update($updates);
+            return ['message' => 'Account updated.', 'name' => $updates['name'] ?? $member->name, 'phone' => array_key_exists('phone', $updates) ? $updates['phone'] : $member->phone];
+        });
 
         Route::patch('/member/consents', function (Request $request) {
             $member = $request->user();
