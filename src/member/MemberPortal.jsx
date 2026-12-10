@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { Activity, Apple, ArrowDownRight, ArrowRight, Bell, CalendarDays, Check, ChevronDown, CircleHelp, Clock3, CreditCard, Dumbbell, Droplets, FileText, Flame, HeartPulse, Home, LogOut, Menu, MessageCircle, Moon, MoreHorizontal, PanelLeftClose, PanelLeftOpen, Plus, Settings, ShieldCheck, Sparkles, Sun, UserRound, Users, X } from 'lucide-react';
 import QRCode from 'qrcode';
 import './member.css';
@@ -353,7 +353,10 @@ export default function MemberPortal() {
       const exercises = allExercises.filter(item => (exerciseFilter === 'All' || item.muscle_group === exerciseFilter) && `${item.name} ${item.muscle_group} ${item.equipment}`.toLowerCase().includes(exerciseQuery.toLowerCase()));
       return <section className="module-view"><span className="member-kicker">RIGHTWEIGH MEMBER PORTAL / EXERCISE LIBRARY</span><h1>Find your movement.</h1><p className="module-intro">Browse coach-approved movements with equipment and form guidance.</p><div className="exercise-library-toolbar"><input value={exerciseQuery} onChange={e => setExerciseQuery(e.target.value)} placeholder="Search exercises, muscle or equipment" aria-label="Search exercises"/><div>{groups.map(group => <button key={group} className={exerciseFilter === group ? 'active' : ''} onClick={() => setExerciseFilter(group)}>{group}</button>)}</div></div><div className="exercise-library-grid">{exercises.length ? exercises.map(item => <article className="member-card exercise-library-card" key={item.id}><div className="module-icon"><Dumbbell size={20}/></div><h2>{item.name}</h2><div className="exercise-library-meta"><span>{item.muscle_group}</span><span>{item.equipment}</span><span>{item.difficulty}</span></div><p>{item.instructions || 'Use controlled form and follow your trainer’s cues.'}</p>{item.video_url && <a className="exercise-video-link" href={item.video_url} target="_blank" rel="noreferrer">Watch demo video <ArrowRight size={14}/></a>}</article>) : <div className="member-card module-card"><span className="module-icon"><Activity size={22}/></span><h2>{allExercises.length ? 'No matching exercises' : 'Exercise library is loading'}</h2><p>{allExercises.length ? 'Try another muscle group or search term.' : 'Published exercises from your club will appear here.'}</p></div>}</div></section>;
     }
-    const moduleDescriptions = {
+    if (active === 'Hydration') {
+      const percentage = Math.min(hydrationLitres / 2.5 * 100, 100);
+      return <section className="module-view"><span className="member-kicker">RIGHTWEIGH MEMBER PORTAL / HYDRATION</span><h1>One glass at a time.</h1><p className="module-intro">Track your daily water and keep your energy moving.</p><div className="hydration-module"><section className="member-card hydration-module-card"><span className="module-icon"><Droplets size={22}/></span><h2>Today's hydration</h2><div className="hydration-big-total"><strong>{hydrationLitres.toFixed(1)}</strong><span>/ 2.5 L<br/><small>logged today</small></span></div><div className="water-progress"><i style={{ width: `${percentage}%` }}/></div><form className="water-add" onSubmit={addWater}><input inputMode="decimal" aria-label="Amount in litres" placeholder="Amount in litres" value={waterInput} onChange={e => setWaterInput(e.target.value)}/><button aria-label="Log water"><Plus size={17}/></button></form></section><section className="member-card hydration-tips"><span className="member-kicker">DAILY ROUTINE</span><h2>Stay topped up.</h2><ul><li>Start with a glass after waking up.</li><li>Keep water nearby during training.</li><li>Log each serving to track your 2.5 L goal.</li></ul></section></div></section>;
+    }    const moduleDescriptions = {
       'My Workout': 'Your coach-approved plan is ready when you are. Start a session from here and keep your routine moving.',
       'Exercise Library': 'Browse movement guidance and ask the team for an exercise alternative that fits your goals.',
       'Workout History': 'Your completed sessions and coaching notes will appear here as they are recorded.',
@@ -413,3 +416,4 @@ export default function MemberPortal() {
     {toast && <div className="member-toast" role="status"><Check size={16}/>{toast}</div>}
   </div>;
 }
+
