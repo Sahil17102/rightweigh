@@ -176,6 +176,16 @@ class DatabaseSeeder extends Seeder
             ['name' => 'Bird dog', 'muscle_group' => 'Core', 'equipment' => 'Bodyweight', 'difficulty' => 'beginner', 'instructions' => 'From hands and knees, extend opposite arm and leg while keeping hips steady. Return slowly and change sides.'],
             ['name' => 'Dumbbell row', 'muscle_group' => 'Back', 'equipment' => 'Dumbbell', 'difficulty' => 'intermediate', 'instructions' => 'Brace one hand on a bench, keep your back long and draw the dumbbell toward your hip without twisting.'],
             ['name' => 'Glute bridge', 'muscle_group' => 'Glutes', 'equipment' => 'Bodyweight', 'difficulty' => 'beginner', 'instructions' => 'Lie on your back with knees bent. Press through your feet, lift your hips comfortably, pause and lower with control.'],
+            ['name' => 'Romanian deadlift', 'muscle_group' => 'Hamstrings', 'equipment' => 'Dumbbells', 'difficulty' => 'beginner', 'instructions' => 'Hinge at the hips with a long spine and lower the weights along your legs.'],
+            ['name' => 'Reverse lunge', 'muscle_group' => 'Legs', 'equipment' => 'Bodyweight', 'difficulty' => 'beginner', 'instructions' => 'Step back softly, lower under control, then drive through the front foot.'],
+            ['name' => 'Step up', 'muscle_group' => 'Legs', 'equipment' => 'Bench', 'difficulty' => 'beginner', 'instructions' => 'Place one foot on a stable platform and stand tall without pushing from the trailing leg.'],
+            ['name' => 'Push-up', 'muscle_group' => 'Chest', 'equipment' => 'Bodyweight', 'difficulty' => 'beginner', 'instructions' => 'Keep a straight line from shoulders to heels and lower your chest with control.'],
+            ['name' => 'Lat pulldown', 'muscle_group' => 'Back', 'equipment' => 'Cable machine', 'difficulty' => 'beginner', 'instructions' => 'Pull the bar toward your upper chest while keeping ribs down and shoulders relaxed.'],
+            ['name' => 'Cable face pull', 'muscle_group' => 'Shoulders', 'equipment' => 'Cable machine', 'difficulty' => 'intermediate', 'instructions' => 'Pull the rope toward your face and rotate thumbs back to train upper back control.'],
+            ['name' => 'Plank', 'muscle_group' => 'Core', 'equipment' => 'Bodyweight', 'difficulty' => 'beginner', 'instructions' => 'Brace your trunk and breathe steadily while keeping hips level.'],
+            ['name' => 'Dead bug', 'muscle_group' => 'Core', 'equipment' => 'Bodyweight', 'difficulty' => 'beginner', 'instructions' => 'Move opposite arm and leg away from the body without arching your lower back.'],
+            ['name' => 'Standing calf raise', 'muscle_group' => 'Calves', 'equipment' => 'Bodyweight', 'difficulty' => 'beginner', 'instructions' => 'Rise onto the balls of your feet, pause at the top, then lower slowly.'],
+            ['name' => 'Assisted split squat', 'muscle_group' => 'Legs', 'equipment' => 'Rack support', 'difficulty' => 'intermediate', 'instructions' => 'Use light support as you lower straight down and stand through the front leg.'],
         ];
         foreach ($exercises as $exercise) {
             DB::table('trainer_exercises')->updateOrInsert(['name' => $exercise['name']], [...$exercise, 'is_published' => true, 'created_at' => now(), 'updated_at' => now()]);

@@ -125,7 +125,7 @@ Route::prefix('v1/trainer')->group(function () {
         });
         Route::post('/workouts', function (Request $request) use ($trainer, $assignedMember) {
             [$user, $profile] = $trainer($request);
-            $data = $request->validate(['member_id' => ['required', 'integer'], 'title' => ['required', 'string', 'min:2', 'max:140'], 'description' => ['nullable', 'string', 'max:1500'], 'schedule' => ['required', 'array', 'min:1', 'max:7'], 'schedule.*' => ['required', 'string', 'max:20'], 'exercises' => ['required', 'array', 'min:1', 'max:50'], 'exercises.*.exercise_id' => ['required', 'integer', 'exists:trainer_exercises,id'], 'exercises.*.sets' => ['required', 'integer', 'min:1', 'max:20'], 'exercises.*.reps' => ['required', 'integer', 'min:1', 'max:200'], 'exercises.*.rest_seconds' => ['required', 'integer', 'min:0', 'max:900'], 'exercises.*.notes' => ['nullable', 'string', 'max:500']]);
+            $data = $request->validate(['member_id' => ['required', 'integer'], 'title' => ['required', 'string', 'min:2', 'max:140'], 'description' => ['nullable', 'string', 'max:1500'], 'schedule' => ['required', 'array', 'min:1', 'max:7'], 'schedule.*' => ['required', 'string', 'max:20'], 'exercises' => ['required', 'array', 'min:1', 'max:50'], 'exercises.*.exercise_id' => ['required', 'integer', 'exists:trainer_exercises,id'], 'exercises.*.day' => ['nullable', 'string', 'max:20'], 'exercises.*.sets' => ['required', 'integer', 'min:1', 'max:20'], 'exercises.*.reps' => ['required', 'integer', 'min:1', 'max:200'], 'exercises.*.rest_seconds' => ['required', 'integer', 'min:0', 'max:900'], 'exercises.*.notes' => ['nullable', 'string', 'max:500']]);
             $client = $assignedMember($user->id, (int) $data['member_id'], $profile->branch_id);
             $exerciseIds = collect($data['exercises'])->pluck('exercise_id')->unique();
             abort_unless(DB::table('trainer_exercises')->whereIn('id', $exerciseIds)->where('is_published', true)->count() === $exerciseIds->count(), 422, 'A selected exercise is not published.');
@@ -144,6 +144,26 @@ Route::prefix('v1/trainer')->group(function () {
             DB::table('trainer_workout_plans')->where('id', $plan)->update(['status' => 'active', 'assigned_at' => now(), 'updated_at' => now()]);
 
             return DB::table('trainer_workout_plans')->where('id', $plan)->first();
+        });
+        Route::patch('/workouts/{plan}', function (Request $request, int $plan) use ($trainer, $assignedMember) {
+            [$user, $profile] = $trainer($request);
+            $workout = DB::table('trainer_workout_plans')->where('id', $plan)->where('trainer_id', $user->id)->first();
+            abort_unless($workout, 404);
+            abort_if($workout->status === 'active', 422, 'Assigned plans are locked. Create a new version to change it.');
+            $data = $request->validate(['member_id' => ['required', 'integer'], 'title' => ['required', 'string', 'min:2', 'max:140'], 'description' => ['nullable', 'string', 'max:1500'], 'schedule' => ['required', 'array', 'min:1', 'max:7'], 'schedule.*' => ['required', 'string', 'max:20'], 'exercises' => ['required', 'array', 'min:1', 'max:50'], 'exercises.*.exercise_id' => ['required', 'integer', 'exists:trainer_exercises,id'], 'exercises.*.day' => ['nullable', 'string', 'max:20'], 'exercises.*.sets' => ['required', 'integer', 'min:1', 'max:20'], 'exercises.*.reps' => ['required', 'integer', 'min:1', 'max:200'], 'exercises.*.rest_seconds' => ['required', 'integer', 'min:0', 'max:900'], 'exercises.*.notes' => ['nullable', 'string', 'max:500']]);
+            $client = $assignedMember($user->id, (int) $data['member_id'], $profile->branch_id);
+            $exerciseIds = collect($data['exercises'])->pluck('exercise_id')->unique();
+            abort_unless(DB::table('trainer_exercises')->whereIn('id', $exerciseIds)->where('is_published', true)->count() === $exerciseIds->count(), 422, 'A selected exercise is not published.');
+            DB::table('trainer_workout_plans')->where('id', $plan)->update(['member_id' => $client->id, 'title' => $data['title'], 'description' => $data['description'] ?? null, 'schedule' => json_encode($data['schedule']), 'exercises' => json_encode($data['exercises']), 'version' => DB::raw('version + 1'), 'updated_at' => now()]);
+            return DB::table('trainer_workout_plans')->where('id', $plan)->first();
+        });
+        Route::delete('/workouts/{plan}', function (Request $request, int $plan) use ($trainer) {
+            [$user] = $trainer($request);
+            $workout = DB::table('trainer_workout_plans')->where('id', $plan)->where('trainer_id', $user->id)->first();
+            abort_unless($workout, 404);
+            abort_if($workout->status === 'active', 422, 'Assigned plans cannot be deleted.');
+            DB::table('trainer_workout_plans')->where('id', $plan)->delete();
+            return response()->noContent();
         });
     });
 });
