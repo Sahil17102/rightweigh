@@ -104,7 +104,7 @@ export default function TrainerPortal() {
     try { const created = await request('/api/v1/trainer/exercises', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(exerciseForm) }); setExercises(current => [...current, created].sort((a, b) => a.name.localeCompare(b.name))); setExerciseForm({ name: '', muscle_group: '', equipment: 'Bodyweight', difficulty: 'beginner', instructions: '' }); setModal(''); setToast('Exercise published to the library.'); }
     catch (e) { setError(e.message); } finally { setBusy(false); }
   };
-  const addExercise = id => setPlan(current => current.exercises.some(row => row.exercise_id === Number(id)) ? current : { ...current, exercises: [...current.exercises, { exercise_id: Number(id), day: current.schedule[0] || 'Monday', sets: 3, reps: 10, rest_seconds: 60, notes: '' }] });
+  const addExercise = id => setPlan(current => ({ ...current, exercises: [...current.exercises, { exercise_id: Number(id), day: current.schedule[0] || 'Monday', sets: 3, reps: 10, rest_seconds: 60, notes: '' }] }));
   const savePlan = async event => {
     event.preventDefault(); setBusy(true); setError('');
     try {
