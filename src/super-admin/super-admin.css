@@ -230,6 +230,53 @@
 .rw-sa-logo img{width:62px;height:62px;object-fit:contain;padding:3px;box-sizing:border-box;background:#fff}
 .rw-sa-login-brand img{width:68px;height:68px;object-fit:contain;padding:3px;box-sizing:border-box;background:#fff}
 
+/* 3D organization-control treatment: layered depth without hurting form clarity. */
+.rw-sa-login[data-theme='light'] {
+  perspective: 1400px;
+  isolation: isolate;
+  background:
+    radial-gradient(circle at 74% 38%, #ed174610 0 2px, transparent 3px 58px),
+    radial-gradient(circle at 74% 38%, #b8df4517 0 1px, transparent 2px 122px),
+    radial-gradient(ellipse at 24% 52%, #dbe4ee 0%, var(--sa-bg) 56%);
+}
+.rw-sa-login[data-theme='light']::after {
+  content: '';
+  position: absolute;
+  width: min(48vw, 620px);
+  height: min(48vw, 620px);
+  right: -8vw;
+  top: 16%;
+  border: 1px solid #b8df4533;
+  border-radius: 50%;
+  box-shadow: 0 0 0 26px #ed174408, 0 0 0 54px #78b8ff08, inset 0 0 70px #ffffff66;
+  transform: rotateX(62deg) rotateZ(-16deg);
+  pointer-events: none;
+  z-index: 0;
+}
+.rw-sa-login-card {
+  transform-style: preserve-3d;
+  transition: transform .35s ease, box-shadow .35s ease;
+}
+.rw-sa-login-card::before {
+  content: '';
+  position: absolute;
+  inset: 10px -14px -14px 10px;
+  z-index: -1;
+  border-radius: inherit;
+  background: linear-gradient(135deg, #b8df4522, #ed17461c 55%, #78b8ff18);
+  filter: blur(1px);
+  transform: translateZ(-22px) rotate(1.5deg);
+}
+.rw-sa-login-card:hover {
+  transform: translateY(-5px) rotateX(1deg) rotateY(-1deg);
+  box-shadow: 20px 25px 0 -10px #ed174625, 0 42px 100px #0003;
+}
+.rw-sa-card-mark { box-shadow: 0 8px 18px #ed174622, inset 0 0 0 1px #ffffff55; transform: translateZ(18px); }
+.rw-sa-login-copy { transform: translateZ(8px); }
+@media (prefers-reduced-motion: reduce) {
+  .rw-sa-login-card,.rw-sa-login-copy { transform: none; transition: none; }
+}
+
 /* Professional workspace polish */
 .rw-admin-app,.rw-sa-app,.trainer-app,.member-app{letter-spacing:-.01em}
 .rw-admin-sidebar,.rw-sa-sidebar,.trainer-sidebar,.member-sidebar{box-shadow:8px 0 30px rgba(15,23,42,.06)}
