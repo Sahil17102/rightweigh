@@ -239,6 +239,12 @@ Route::prefix('v1')->group(function () {
             return DB::table('trainer_exercises')->where('is_published', true)->orderBy('muscle_group')->orderBy('name')->get(['id', 'name', 'muscle_group', 'equipment', 'difficulty', 'instructions', 'video_url']);
         });
 
+        Route::get('/member/nutrition-items', function (Request $request) {
+            $member = $request->user();
+            abort_unless($member->role === 'member' && $member->branch_id, 403);
+            return DB::table('nutrition_items')->where('branch_id', $member->branch_id)->where('is_published', true)->orderBy('category')->orderBy('name')->get(['id', 'name', 'category', 'calories', 'protein_g', 'carbs_g', 'fat_g', 'notes']);
+        });
+
         Route::get('/member/dashboard', function (Request $request) {
             $member = $request->user();
             abort_unless($member->role === 'member' && $member->branch_id, 403);

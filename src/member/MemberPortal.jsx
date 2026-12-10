@@ -72,7 +72,7 @@ export default function MemberPortal() {
   const [qrCode, setQrCode] = useState('');
   const [qrStatus, setQrStatus] = useState('');
   const [branches, setBranches] = useState([]);
-  const [moduleData, setModuleData] = useState({ trainer: [], tickets: [], exercises: [] });
+  const [moduleData, setModuleData] = useState({ trainer: [], tickets: [], exercises: [], nutrition: [] });
   const [moduleLoading, setModuleLoading] = useState(false);
   const [profileForm, setProfileForm] = useState({ blood_group: '', profile_photo: null });
   const [accountForm, setAccountForm] = useState({ name: '', phone: '', current_password: '', new_password: '', new_password_confirmation: '' });
@@ -138,10 +138,10 @@ export default function MemberPortal() {
     return () => { mounted = false; };
   }, [active, liveMode]);
   useEffect(() => {
-    if (!liveMode || !['My Trainer', 'Messages', 'Help & Support', 'Exercise Library'].includes(active)) return;
+    if (!liveMode || !['My Trainer', 'Messages', 'Help & Support', 'Exercise Library', 'Nutrition & Meals'].includes(active)) return;
     let mounted = true; setModuleLoading(true);
-    Promise.all([memberRequest('/api/v1/member/trainer'), memberRequest('/api/v1/member/support-tickets'), memberRequest('/api/v1/member/exercises')])
-      .then(async ([trainerResponse, ticketResponse, exerciseResponse]) => { if (!trainerResponse.ok || !ticketResponse.ok || !exerciseResponse.ok) throw new Error('Member tools are temporarily unavailable.'); return Promise.all([trainerResponse.json(), ticketResponse.json(), exerciseResponse.json()]); })
+    Promise.all([memberRequest('/api/v1/member/trainer'), memberRequest('/api/v1/member/support-tickets'), memberRequest('/api/v1/member/exercises'), memberRequest('/api/v1/member/nutrition-items')])
+      .then(async ([trainerResponse, ticketResponse, exerciseResponse]) => { if (!trainerResponse.ok || !ticketResponse.ok || !exerciseResponse.ok || !nutritionResponse.ok) throw new Error('Member tools are temporarily unavailable.'); return Promise.all([trainerResponse.json(), ticketResponse.json(), exerciseResponse.json()]); })
       .then(([trainerRows, ticketRows, exerciseRows]) => { if (mounted) setModuleData({ trainer: trainerRows, tickets: ticketRows, exercises: exerciseRows }); })
       .catch(error => { if (mounted) notify(error.message); })
       .finally(() => { if (mounted) setModuleLoading(false); });
@@ -292,7 +292,11 @@ export default function MemberPortal() {
       'Food Diary': 'I would like help setting up my food diary.',
       'My Progress': 'I would like to discuss my progress with the team.',
     };
-    if (active === 'Hydration') { document.querySelector('.water-add input')?.focus(); notify("Log today's water from the dashboard."); return; }
+    if (active === 'Nutrition & Meals') {
+      const items = moduleData.nutrition || [];
+      const totals = items.reduce((sum, item) => ({ calories: sum.calories + Number(item.calories || 0), protein: sum.protein + Number(item.protein_g || 0), carbs: sum.carbs + Number(item.carbs_g || 0), fat: sum.fat + Number(item.fat_g || 0) }), { calories: 0, protein: 0, carbs: 0, fat: 0 });
+      return <section className="module-view"><span className="member-kicker">RIGHTWEIGH MEMBER PORTAL / NUTRITION & MEALS</span><h1>A plan that fits your day.</h1><p className="module-intro">Coach-published meals with calories, protein and macros in one place.</p><div className="nutrition-summary"><article><span>Calories</span><strong>{totals.calories}</strong><small>kcal</small></article><article><span>Protein</span><strong>{totals.protein.toFixed(1)}g</strong><small>daily plan total</small></article><article><span>Carbs</span><strong>{totals.carbs.toFixed(1)}g</strong><small>daily plan total</small></article><article><span>Fat</span><strong>{totals.fat.toFixed(1)}g</strong><small>daily plan total</small></article></div><div className="nutrition-library-grid">{items.length ? items.map(item => <article className="member-card nutrition-item-card" key={item.id}><div className="nutrition-item-head"><span className="module-icon"><Apple size={19}/></span><span>{item.category}</span></div><h2>{item.name}</h2><p>{item.notes || 'Coach-approved meal guidance.'}</p><div className="nutrition-macros"><b>{item.calories} kcal</b><span>P {item.protein_g}g</span><span>C {item.carbs_g}g</span><span>F {item.fat_g}g</span></div></article>) : <div className="member-card module-card"><span className="module-icon"><Apple size={22}/></span><h2>Your diet plan is being prepared</h2><p>Your trainer will publish meals, timing and macro targets here.</p><button className="member-primary" onClick={() => { setActive('My Trainer'); notify('Ask your trainer to publish a nutrition plan.'); }}>Message trainer <ArrowRight size={16}/></button></div>}</div></section>;
+    }    if (active === 'Hydration') { document.querySelector('.water-add input')?.focus(); notify("Log today's water from the dashboard."); return; }
     if (active === 'My Workout') { startWorkout(); return; }
     if (active === 'Workout History') { setActive('Dashboard'); notify('Your latest workout history is available on the dashboard.'); return; }
     if (active === 'Digital Card') { setOpenDialog('qr'); return; }
@@ -353,7 +357,11 @@ export default function MemberPortal() {
       const exercises = allExercises.filter(item => (exerciseFilter === 'All' || item.muscle_group === exerciseFilter) && `${item.name} ${item.muscle_group} ${item.equipment}`.toLowerCase().includes(exerciseQuery.toLowerCase()));
       return <section className="module-view"><span className="member-kicker">RIGHTWEIGH MEMBER PORTAL / EXERCISE LIBRARY</span><h1>Find your movement.</h1><p className="module-intro">Browse coach-approved movements with equipment and form guidance.</p><div className="exercise-library-toolbar"><input value={exerciseQuery} onChange={e => setExerciseQuery(e.target.value)} placeholder="Search exercises, muscle or equipment" aria-label="Search exercises"/><div>{groups.map(group => <button key={group} className={exerciseFilter === group ? 'active' : ''} onClick={() => setExerciseFilter(group)}>{group}</button>)}</div></div><div className="exercise-library-grid">{exercises.length ? exercises.map(item => <article className="member-card exercise-library-card" key={item.id}><div className="module-icon"><Dumbbell size={20}/></div><h2>{item.name}</h2><div className="exercise-library-meta"><span>{item.muscle_group}</span><span>{item.equipment}</span><span>{item.difficulty}</span></div><p>{item.instructions || 'Use controlled form and follow your trainer’s cues.'}</p>{item.video_url && <a className="exercise-video-link" href={item.video_url} target="_blank" rel="noreferrer">Watch demo video <ArrowRight size={14}/></a>}</article>) : <div className="member-card module-card"><span className="module-icon"><Activity size={22}/></span><h2>{allExercises.length ? 'No matching exercises' : 'Exercise library is loading'}</h2><p>{allExercises.length ? 'Try another muscle group or search term.' : 'Published exercises from your club will appear here.'}</p></div>}</div></section>;
     }
-    if (active === 'Hydration') {
+    if (active === 'Nutrition & Meals') {
+      const items = moduleData.nutrition || [];
+      const totals = items.reduce((sum, item) => ({ calories: sum.calories + Number(item.calories || 0), protein: sum.protein + Number(item.protein_g || 0), carbs: sum.carbs + Number(item.carbs_g || 0), fat: sum.fat + Number(item.fat_g || 0) }), { calories: 0, protein: 0, carbs: 0, fat: 0 });
+      return <section className="module-view"><span className="member-kicker">RIGHTWEIGH MEMBER PORTAL / NUTRITION & MEALS</span><h1>A plan that fits your day.</h1><p className="module-intro">Coach-published meals with calories, protein and macros in one place.</p><div className="nutrition-summary"><article><span>Calories</span><strong>{totals.calories}</strong><small>kcal</small></article><article><span>Protein</span><strong>{totals.protein.toFixed(1)}g</strong><small>daily plan total</small></article><article><span>Carbs</span><strong>{totals.carbs.toFixed(1)}g</strong><small>daily plan total</small></article><article><span>Fat</span><strong>{totals.fat.toFixed(1)}g</strong><small>daily plan total</small></article></div><div className="nutrition-library-grid">{items.length ? items.map(item => <article className="member-card nutrition-item-card" key={item.id}><div className="nutrition-item-head"><span className="module-icon"><Apple size={19}/></span><span>{item.category}</span></div><h2>{item.name}</h2><p>{item.notes || 'Coach-approved meal guidance.'}</p><div className="nutrition-macros"><b>{item.calories} kcal</b><span>P {item.protein_g}g</span><span>C {item.carbs_g}g</span><span>F {item.fat_g}g</span></div></article>) : <div className="member-card module-card"><span className="module-icon"><Apple size={22}/></span><h2>Your diet plan is being prepared</h2><p>Your trainer will publish meals, timing and macro targets here.</p><button className="member-primary" onClick={() => { setActive('My Trainer'); notify('Ask your trainer to publish a nutrition plan.'); }}>Message trainer <ArrowRight size={16}/></button></div>}</div></section>;
+    }    if (active === 'Hydration') {
       const percentage = Math.min(hydrationLitres / 2.5 * 100, 100);
       return <section className="module-view"><span className="member-kicker">RIGHTWEIGH MEMBER PORTAL / HYDRATION</span><h1>One glass at a time.</h1><p className="module-intro">Track your daily water and keep your energy moving.</p><div className="hydration-module"><section className="member-card hydration-module-card"><span className="module-icon"><Droplets size={22}/></span><h2>Today's hydration</h2><div className="hydration-big-total"><strong>{hydrationLitres.toFixed(1)}</strong><span>/ 2.5 L<br/><small>logged today</small></span></div><div className="water-progress"><i style={{ width: `${percentage}%` }}/></div><form className="water-add" onSubmit={addWater}><input inputMode="decimal" aria-label="Amount in litres" placeholder="Amount in litres" value={waterInput} onChange={e => setWaterInput(e.target.value)}/><button aria-label="Log water"><Plus size={17}/></button></form></section><section className="member-card hydration-tips"><span className="member-kicker">DAILY ROUTINE</span><h2>Stay topped up.</h2><ul><li>Start with a glass after waking up.</li><li>Keep water nearby during training.</li><li>Log each serving to track your 2.5 L goal.</li></ul></section></div></section>;
     }    const moduleDescriptions = {
@@ -416,4 +424,6 @@ export default function MemberPortal() {
     {toast && <div className="member-toast" role="status"><Check size={16}/>{toast}</div>}
   </div>;
 }
+
+
 

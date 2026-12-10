@@ -96,6 +96,19 @@ Route::prefix('v1/trainer')->group(function () {
             $id = DB::table('nutrition_items')->insertGetId([...$data, 'branch_id' => $profile->branch_id, 'is_published' => true, 'created_at' => now(), 'updated_at' => now()]);
             return response()->json(DB::table('nutrition_items')->find($id), 201);
         });
+        Route::patch('/nutrition-items/{item}', function (Request $request, int $item) use ($trainer) {
+            [, $profile] = $trainer($request);
+            $data = $request->validate(['name' => ['required','string','max:140'], 'category' => ['required','string','max:80'], 'calories' => ['required','integer','min:0','max:10000'], 'protein_g' => ['required','numeric','min:0','max:1000'], 'carbs_g' => ['required','numeric','min:0','max:1000'], 'fat_g' => ['required','numeric','min:0','max:1000'], 'notes' => ['nullable','string','max:1000']]);
+            $updated = DB::table('nutrition_items')->where('id', $item)->where('branch_id', $profile->branch_id)->update([...$data, 'updated_at' => now()]);
+            abort_unless($updated, 404);
+            return DB::table('nutrition_items')->find($item);
+        });
+        Route::delete('/nutrition-items/{item}', function (Request $request, int $item) use ($trainer) {
+            [, $profile] = $trainer($request);
+            $deleted = DB::table('nutrition_items')->where('id', $item)->where('branch_id', $profile->branch_id)->delete();
+            abort_unless($deleted, 404);
+            return response()->noContent();
+        });
         Route::get('/exercises', function (Request $request) use ($trainer) {
             $trainer($request);
 
