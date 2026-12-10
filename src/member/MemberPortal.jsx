@@ -70,7 +70,7 @@ export default function MemberPortal() {
   const [qrCode, setQrCode] = useState('');
   const [qrStatus, setQrStatus] = useState('');
   const [branches, setBranches] = useState([]);
-  const [moduleData, setModuleData] = useState({ trainer: [], tickets: [] });
+  const [moduleData, setModuleData] = useState({ trainer: [], tickets: [], exercises: [] });
   const [moduleLoading, setModuleLoading] = useState(false);
   const [profileForm, setProfileForm] = useState({ blood_group: '', profile_photo: null });
   const [accountForm, setAccountForm] = useState({ name: '', phone: '', current_password: '', new_password: '', new_password_confirmation: '' });
@@ -136,11 +136,11 @@ export default function MemberPortal() {
     return () => { mounted = false; };
   }, [active, liveMode]);
   useEffect(() => {
-    if (!liveMode || !['My Trainer', 'Messages', 'Help & Support'].includes(active)) return;
+    if (!liveMode || !['My Trainer', 'Messages', 'Help & Support', 'Exercise Library'].includes(active)) return;
     let mounted = true; setModuleLoading(true);
-    Promise.all([memberRequest('/api/v1/member/trainer'), memberRequest('/api/v1/member/support-tickets')])
-      .then(async ([trainerResponse, ticketResponse]) => { if (!trainerResponse.ok || !ticketResponse.ok) throw new Error('Coach messages are temporarily unavailable.'); return Promise.all([trainerResponse.json(), ticketResponse.json()]); })
-      .then(([trainerRows, ticketRows]) => { if (mounted) setModuleData({ trainer: trainerRows, tickets: ticketRows }); })
+    Promise.all([memberRequest('/api/v1/member/trainer'), memberRequest('/api/v1/member/support-tickets'), memberRequest('/api/v1/member/exercises')])
+      .then(async ([trainerResponse, ticketResponse, exerciseResponse]) => { if (!trainerResponse.ok || !ticketResponse.ok || !exerciseResponse.ok) throw new Error('Member tools are temporarily unavailable.'); return Promise.all([trainerResponse.json(), ticketResponse.json(), exerciseResponse.json()]); })
+      .then(([trainerRows, ticketRows, exerciseRows]) => { if (mounted) setModuleData({ trainer: trainerRows, tickets: ticketRows, exercises: exerciseRows }); })
       .catch(error => { if (mounted) notify(error.message); })
       .finally(() => { if (mounted) setModuleLoading(false); });
     return () => { mounted = false; };
@@ -344,6 +344,10 @@ export default function MemberPortal() {
     }
     if (active === 'Food Diary') {
       return <section className="module-view"><span className="member-kicker">RIGHTWEIGH MEMBER PORTAL / FOOD DIARY</span><h1>Notice what works for you.</h1><p className="module-intro">Keep a private record of meals and how you feel.</p><div className="food-diary-layout"><form className="member-card food-entry-form" onSubmit={addFoodEntry}><span className="member-kicker">ADD TODAY'S ENTRY</span><h2>What did you eat?</h2><label>Meal or drink<input value={foodForm.meal} onChange={e => setFoodForm({ ...foodForm, meal: e.target.value })} placeholder="e.g. Oats with fruit" required/></label><label>Meal type<select value={foodForm.time} onChange={e => setFoodForm({ ...foodForm, time: e.target.value })}><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option><option>Supplement</option></select></label><label>Notes<textarea value={foodForm.notes} onChange={e => setFoodForm({ ...foodForm, notes: e.target.value })} placeholder="Energy, hunger, or anything to remember..."/></label><button className="member-primary">Save diary entry <ArrowRight size={16}/></button></form><section className="member-card food-entry-list"><header><div><span className="member-kicker">YOUR ENTRIES</span><h2>Food diary</h2></div><FileText size={20}/></header>{foodEntries.length ? foodEntries.map(entry => <article key={entry.id}><div><b>{entry.meal}</b><small>{entry.time} · {new Date(entry.created_at).toLocaleDateString('en-IN')}</small></div>{entry.notes && <p>{entry.notes}</p>}</article>) : <div className="member-empty-state"><Apple size={20}/><span>Your meal entries will appear here.</span></div>}</section></div></section>;
+    }
+    if (active === 'Exercise Library') {
+      const exercises = moduleData.exercises || [];
+      return <section className="module-view"><span className="member-kicker">RIGHTWEIGH MEMBER PORTAL / EXERCISE LIBRARY</span><h1>Find your movement.</h1><p className="module-intro">Browse coach-approved movements with equipment and form guidance.</p><div className="exercise-library-grid">{exercises.length ? exercises.map(item => <article className="member-card exercise-library-card" key={item.id}><div className="module-icon"><Dumbbell size={20}/></div><h2>{item.name}</h2><div className="exercise-library-meta"><span>{item.muscle_group}</span><span>{item.equipment}</span><span>{item.difficulty}</span></div><p>{item.instructions || 'Follow your trainer’s technique cues and ask for a modification if needed.'}</p></article>) : <div className="member-card module-card"><span className="module-icon"><Activity size={22}/></span><h2>Exercise library is loading</h2><p>Published exercises from your club will appear here.</p></div>}</div></section>;
     }
     const moduleDescriptions = {
       'My Workout': 'Your coach-approved plan is ready when you are. Start a session from here and keep your routine moving.',

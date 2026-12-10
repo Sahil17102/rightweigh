@@ -234,6 +234,11 @@ Route::prefix('v1')->group(function () {
             return DB::table('attendance_records')->where('member_id', $member->id)->where('branch_id', $member->branch_id)->orderByDesc('checked_in_at')->limit(100)->get(['id', 'result', 'checked_in_at', 'checked_out_at', 'source']);
         });
 
+        Route::get('/member/exercises', function (Request $request) {
+            abort_unless($request->user()->role === 'member', 403);
+            return DB::table('trainer_exercises')->where('is_published', true)->orderBy('muscle_group')->orderBy('name')->get(['id', 'name', 'muscle_group', 'equipment', 'difficulty', 'instructions']);
+        });
+
         Route::get('/member/dashboard', function (Request $request) {
             $member = $request->user();
             abort_unless($member->role === 'member' && $member->branch_id, 403);
