@@ -141,8 +141,8 @@ export default function MemberPortal() {
     if (!liveMode || !['My Trainer', 'Messages', 'Help & Support', 'Exercise Library', 'Nutrition & Meals'].includes(active)) return;
     let mounted = true; setModuleLoading(true);
     Promise.all([memberRequest('/api/v1/member/trainer'), memberRequest('/api/v1/member/support-tickets'), memberRequest('/api/v1/member/exercises'), memberRequest('/api/v1/member/nutrition-items')])
-      .then(async ([trainerResponse, ticketResponse, exerciseResponse]) => { if (!trainerResponse.ok || !ticketResponse.ok || !exerciseResponse.ok || !nutritionResponse.ok) throw new Error('Member tools are temporarily unavailable.'); return Promise.all([trainerResponse.json(), ticketResponse.json(), exerciseResponse.json()]); })
-      .then(([trainerRows, ticketRows, exerciseRows]) => { if (mounted) setModuleData({ trainer: trainerRows, tickets: ticketRows, exercises: exerciseRows }); })
+      .then(async ([trainerResponse, ticketResponse, exerciseResponse, nutritionResponse]) => { if (!trainerResponse.ok || !ticketResponse.ok || !exerciseResponse.ok || !nutritionResponse.ok) throw new Error('Member tools are temporarily unavailable.'); return Promise.all([trainerResponse.json(), ticketResponse.json(), exerciseResponse.json(), nutritionResponse.json()]); })
+      .then(([trainerRows, ticketRows, exerciseRows, nutritionRows]) => { if (mounted) setModuleData({ trainer: trainerRows, tickets: ticketRows, exercises: exerciseRows, nutrition: nutritionRows }); })
       .catch(error => { if (mounted) notify(error.message); })
       .finally(() => { if (mounted) setModuleLoading(false); });
     return () => { mounted = false; };
