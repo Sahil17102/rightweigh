@@ -44,6 +44,8 @@ export default function MemberPortal() {
     } catch { return []; }
   });
   const [waterInput, setWaterInput] = useState('');
+  const [foodEntries, setFoodEntries] = useState(() => { try { return JSON.parse(localStorage.getItem('rightweigh-food-diary') || '[]'); } catch { return []; } });
+  const [foodForm, setFoodForm] = useState({ meal: '', time: 'Breakfast', notes: '' });
   const [workoutRunning, setWorkoutRunning] = useState(false);
   const [workoutElapsed, setWorkoutElapsed] = useState(0);
   const [workoutStartedAt, setWorkoutStartedAt] = useState(null);
@@ -80,6 +82,7 @@ export default function MemberPortal() {
   useEffect(() => { if (!workoutRunning || !workoutStartedAt) return undefined; const timer = setInterval(() => setWorkoutElapsed(Math.floor((Date.now() - workoutStartedAt) / 1000)), 1000); return () => clearInterval(timer); }, [workoutRunning, workoutStartedAt]);
   useEffect(() => { if (!restRemaining) return undefined; const timer = setInterval(() => setRestRemaining(value => Math.max(0, value - 1)), 1000); return () => clearInterval(timer); }, [restRemaining]);
   useEffect(() => { localStorage.setItem('rightweigh-member-notifications', JSON.stringify(notifications)); }, [notifications]);
+  useEffect(() => { localStorage.setItem('rightweigh-food-diary', JSON.stringify(foodEntries)); }, [foodEntries]);
   useEffect(() => { document.documentElement.dataset.memberTheme = state.theme; localStorage.setItem('rightweigh-member-theme-v2', state.theme); }, [state.theme])
   useEffect(() => { localStorage.setItem("rightweigh-member-sidebar", sidebarPinned ? "pinned" : "auto"); }, [sidebarPinned]);
   useEffect(() => { if (!toast) return; const timer = window.setTimeout(() => setToast(''), 2600); return () => clearTimeout(timer); }, [toast]);
@@ -198,6 +201,7 @@ export default function MemberPortal() {
     setWaterInput('');
     notify('Water logged to your daily diary.');
   };
+  const addFoodEntry = event => { event.preventDefault(); if (!foodForm.meal.trim()) return; setFoodEntries(current => [{ ...foodForm, id: Date.now(), created_at: new Date().toISOString() }, ...current].slice(0, 30)); setFoodForm({ meal: '', time: 'Breakfast', notes: '' }); notify('Meal added to your food diary.'); };
 
   const startWorkout = async () => {
     if (liveMode) {
@@ -337,6 +341,9 @@ export default function MemberPortal() {
       const answers = assessment?.answers || {};
       const sessions = apiDashboard?.workout_sessions_this_week || 0;
       return <section className="module-view"><span className="member-kicker">RIGHTWEIGH MEMBER PORTAL / MY PROGRESS</span><h1>Progress is personal.</h1><p className="module-intro">Your completed sessions and trainer review, together in one place.</p><div className="progress-dashboard"><article><span>Sessions this week</span><strong>{sessions}</strong><small>Completed workouts</small></article><article><span>Training days</span><strong>{answers.days_per_week || '—'}</strong><small>Coach plan target</small></article><article><span>Plan status</span><strong>{apiDashboard?.active_workout_plan ? 'Active' : 'Pending'}</strong><small>{apiDashboard?.active_workout_plan ? 'Coach approved plan' : 'Waiting for trainer'}</small></article></div><div className="member-card progress-review-card"><header><div><span className="member-kicker">TRAINER REVIEW</span><h2>{assessment ? `Reviewed by ${assessment.trainer_name}` : 'Trainer assessment pending'}</h2></div><Activity size={20}/></header>{assessment ? <div className="progress-review-grid"><div><b>Goal</b><span>{answers.goal || 'Not provided'}</span></div><div><b>Experience</b><span>{answers.experience || 'Not provided'}</span></div><div><b>Equipment</b><span>{answers.equipment || 'Not provided'}</span></div><div><b>Limitations</b><span>{answers.limitations || 'None shared'}</span></div></div> : <p>Your trainer will complete this review from the Trainer Space before updating your plan.</p>}</div></section>;
+    }
+    if (active === 'Food Diary') {
+      return <section className="module-view"><span className="member-kicker">RIGHTWEIGH MEMBER PORTAL / FOOD DIARY</span><h1>Notice what works for you.</h1><p className="module-intro">Keep a private record of meals and how you feel.</p><div className="food-diary-layout"><form className="member-card food-entry-form" onSubmit={addFoodEntry}><span className="member-kicker">ADD TODAY'S ENTRY</span><h2>What did you eat?</h2><label>Meal or drink<input value={foodForm.meal} onChange={e => setFoodForm({ ...foodForm, meal: e.target.value })} placeholder="e.g. Oats with fruit" required/></label><label>Meal type<select value={foodForm.time} onChange={e => setFoodForm({ ...foodForm, time: e.target.value })}><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option><option>Supplement</option></select></label><label>Notes<textarea value={foodForm.notes} onChange={e => setFoodForm({ ...foodForm, notes: e.target.value })} placeholder="Energy, hunger, or anything to remember..."/></label><button className="member-primary">Save diary entry <ArrowRight size={16}/></button></form><section className="member-card food-entry-list"><header><div><span className="member-kicker">YOUR ENTRIES</span><h2>Food diary</h2></div><FileText size={20}/></header>{foodEntries.length ? foodEntries.map(entry => <article key={entry.id}><div><b>{entry.meal}</b><small>{entry.time} · {new Date(entry.created_at).toLocaleDateString('en-IN')}</small></div>{entry.notes && <p>{entry.notes}</p>}</article>) : <div className="member-empty-state"><Apple size={20}/><span>Your meal entries will appear here.</span></div>}</section></div></section>;
     }
     const moduleDescriptions = {
       'My Workout': 'Your coach-approved plan is ready when you are. Start a session from here and keep your routine moving.',
