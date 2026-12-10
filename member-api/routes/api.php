@@ -302,7 +302,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/member/support-tickets', function (Request $request) {
             $member = $request->user();
             abort_unless($member->role === 'member' && $member->branch_id, 403);
-            return DB::table('branch_support_tickets')->where('requester_id', $member->id)->where('branch_id', $member->branch_id)->orderByDesc('created_at')->limit(50)->get(['id', 'subject', 'description', 'attachment_name', 'attachment_path', 'priority', 'status', 'created_at', 'updated_at']);
+            return DB::table('branch_support_tickets')->where('requester_id', $member->id)->where('branch_id', $member->branch_id)->orderByDesc('created_at')->limit(50)->get(['id', 'subject', 'description', 'trainer_reply', 'trainer_replied_at', 'attachment_name', 'attachment_path', 'priority', 'status', 'created_at', 'updated_at']);
         });
 
         Route::post('/member/support-tickets', function (Request $request) {

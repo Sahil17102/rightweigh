@@ -67,7 +67,17 @@ Route::prefix('v1/trainer')->group(function () {
             [$user, $profile] = $trainer($request);
             return DB::table('branch_support_tickets as t')->join('trainer_client_assignments as a', function ($join) use ($user, $profile) {
                 $join->on('a.member_id', '=', 't.requester_id')->where('a.trainer_id', $user->id)->where('a.branch_id', $profile->branch_id)->where('a.status', 'active');
-            })->join('users as m', 'm.id', '=', 't.requester_id')->where('t.branch_id', $profile->branch_id)->orderByDesc('t.created_at')->limit(50)->get(['t.id', 't.subject', 't.description', 't.attachment_name', 't.attachment_path', 't.status', 't.created_at', 'm.name as member_name', 'm.email as member_email']);
+            })->join('users as m', 'm.id', '=', 't.requester_id')->where('t.branch_id', $profile->branch_id)->orderByDesc('t.created_at')->limit(50)->get(['t.id', 't.subject', 't.description', 't.trainer_reply', 't.trainer_replied_at', 't.attachment_name', 't.attachment_path', 't.status', 't.created_at', 'm.name as member_name', 'm.email as member_email']);
+        });
+        Route::post('/messages/{ticket}/reply', function (Request $request, int $ticket) use ($trainer) {
+            [$user, $profile] = $trainer($request);
+            $data = $request->validate(['reply' => ['required', 'string', 'min:1', 'max:4000']]);
+            $ticketRow = DB::table('branch_support_tickets as t')->join('trainer_client_assignments as a', function ($join) use ($user, $profile) {
+                $join->on('a.member_id', '=', 't.requester_id')->where('a.trainer_id', $user->id)->where('a.branch_id', $profile->branch_id)->where('a.status', 'active');
+            })->where('t.id', $ticket)->where('t.branch_id', $profile->branch_id)->first('t.id');
+            abort_unless($ticketRow, 404);
+            DB::table('branch_support_tickets')->where('id', $ticket)->update(['trainer_reply' => $data['reply'], 'trainer_replied_at' => now(), 'trainer_reply_by' => $user->id, 'status' => 'answered', 'updated_at' => now()]);
+            return DB::table('branch_support_tickets')->where('id', $ticket)->first();
         });
         Route::get('/nutrition-items', function (Request $request) use ($trainer) {
             [, $profile] = $trainer($request);
