@@ -74,6 +74,7 @@ export default function MemberPortal() {
   const [branches, setBranches] = useState([]);
   const [moduleData, setModuleData] = useState({ trainer: [], tickets: [], exercises: [], nutrition: [] });
   const [moduleLoading, setModuleLoading] = useState(false);
+  const [trainerLoading, setTrainerLoading] = useState(false);
   const [profileForm, setProfileForm] = useState({ blood_group: '', profile_photo: null });
   const [accountForm, setAccountForm] = useState({ name: '', phone: '', current_password: '', new_password: '', new_password_confirmation: '' });
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
@@ -138,11 +139,22 @@ export default function MemberPortal() {
     return () => { mounted = false; };
   }, [active, liveMode]);
   useEffect(() => {
+    if (!liveMode) { setTrainerLoading(false); return undefined; }
+    let mounted = true;
+    setTrainerLoading(true);
+    memberRequest('/api/v1/member/trainer')
+      .then(async response => { if (!response.ok) throw new Error('Assigned trainer is temporarily unavailable.'); return response.json(); })
+      .then(rows => { if (mounted) setModuleData(current => ({ ...current, trainer: rows })); })
+      .catch(error => { if (mounted) notify(error.message); })
+      .finally(() => { if (mounted) setTrainerLoading(false); });
+    return () => { mounted = false; };
+  }, [liveMode]);
+  useEffect(() => {
     if (!liveMode || !['My Trainer', 'Messages', 'Help & Support', 'Exercise Library', 'Nutrition & Meals'].includes(active)) return;
     let mounted = true; setModuleLoading(true);
-    Promise.all([memberRequest('/api/v1/member/trainer'), memberRequest('/api/v1/member/support-tickets'), memberRequest('/api/v1/member/exercises'), memberRequest('/api/v1/member/nutrition-items')])
-      .then(async ([trainerResponse, ticketResponse, exerciseResponse, nutritionResponse]) => { if (!trainerResponse.ok || !ticketResponse.ok || !exerciseResponse.ok || !nutritionResponse.ok) throw new Error('Member tools are temporarily unavailable.'); return Promise.all([trainerResponse.json(), ticketResponse.json(), exerciseResponse.json(), nutritionResponse.json()]); })
-      .then(([trainerRows, ticketRows, exerciseRows, nutritionRows]) => { if (mounted) setModuleData({ trainer: trainerRows, tickets: ticketRows, exercises: exerciseRows, nutrition: nutritionRows }); })
+    Promise.all([memberRequest('/api/v1/member/support-tickets'), memberRequest('/api/v1/member/exercises'), memberRequest('/api/v1/member/nutrition-items')])
+      .then(async ([ticketResponse, exerciseResponse, nutritionResponse]) => { if (!ticketResponse.ok || !exerciseResponse.ok || !nutritionResponse.ok) throw new Error('Member tools are temporarily unavailable.'); return Promise.all([ticketResponse.json(), exerciseResponse.json(), nutritionResponse.json()]); })
+      .then(([ticketRows, exerciseRows, nutritionRows]) => { if (mounted) setModuleData(current => ({ ...current, tickets: ticketRows, exercises: exerciseRows, nutrition: nutritionRows })); })
       .catch(error => { if (mounted) notify(error.message); })
       .finally(() => { if (mounted) setModuleLoading(false); });
     return () => { mounted = false; };
@@ -324,7 +336,7 @@ export default function MemberPortal() {
     const trainer = moduleData.trainer[0];
     const workout = apiDashboard?.active_workout_plan;
     return <div className="trainer-experience">
-      <div className="trainer-profile-hero"><div className="trainer-avatar-large">{(trainer?.name || 'TR').split(' ').map(part => part[0]).join('').slice(0, 2)}</div><div><span className="member-kicker">YOUR ASSIGNED TRAINER</span><h2>{trainer?.name || 'Trainer not assigned'}</h2><p>{trainer?.job_title || 'Fitness coach'} {trainer?.specialization ? `· ${trainer.specialization}` : ''}</p><small>{trainer?.email || 'Trainer contact is not available yet'} {trainer?.phone ? `· ${trainer.phone}` : ''}</small></div><span className="trainer-availability">{trainer?.availability_status || 'Available'}</span></div>
+      <div className="trainer-profile-hero"><div className="trainer-avatar-large">{(trainer?.name || 'TR').split(' ').map(part => part[0]).join('').slice(0, 2)}</div><div><span className="member-kicker">YOUR ASSIGNED TRAINER</span><h2>{trainer?.name || (trainerLoading ? 'Loading assigned trainer…' : 'Trainer not assigned')}</h2><p>{trainer?.job_title || 'Fitness coach'} {trainer?.specialization ? `· ${trainer.specialization}` : ''}</p><small>{trainer?.email || (trainerLoading ? 'Loading trainer contact…' : 'Trainer contact is not available yet')} {trainer?.phone ? `· ${trainer.phone}` : ''}</small></div><span className="trainer-availability">{trainer?.availability_status || (trainerLoading ? 'Loading' : 'Available')}</span></div>
       <div className="trainer-experience-grid"><section className="trainer-chat-card"><header><div><span className="member-kicker">PRIVATE CHAT</span><h3>Talk to your trainer</h3></div><MessageCircle size={20}/></header><div className="trainer-chat-thread">{moduleData.tickets.length ? moduleData.tickets.slice(0, 12).map(ticket => <div key={ticket.id}><div className="chat-bubble member-bubble"><p>{ticket.description}</p><small>{ticket.created_at ? new Date(ticket.created_at).toLocaleString() : 'Just now'}</small></div>{ticket.trainer_reply && <div className="chat-bubble trainer-bubble"><p>{ticket.trainer_reply}</p><small>{ticket.trainer_replied_at ? new Date(ticket.trainer_replied_at).toLocaleString() : 'Trainer reply'}</small></div>}</div>) : <div className="chat-empty"><MessageCircle size={24}/><span>Start a conversation about your plan, form or progress.</span></div>}</div><form className="trainer-chat-composer" onSubmit={sendTrainerMessage}><input value={message} onChange={e => setMessage(e.target.value)} placeholder="Write a message to your trainer..." aria-label="Message to trainer"/><button className="member-primary" disabled={!message.trim()}>Send <ArrowRight size={15}/></button></form></section><section className="trainer-workout-summary"><header><div><span className="member-kicker">ASSIGNED PLAN</span><h3>{workout?.title || 'No workout assigned yet'}</h3></div><Dumbbell size={20}/></header>{workout ? <><p>{workout.description || 'Your coach-approved plan, organised by training day.'}</p><div className="assigned-plan-days">{(workout.schedule || []).map(day => <span key={day}>{day.slice(0, 3)}</span>)}</div><div className="assigned-plan-list">{(workout.exercises || []).map((item, index) => <div key={`${item.exercise_id}-${index}`}><b>{item.exercise || 'Movement'}</b><small>{item.day || 'Training day'} · {item.sets} sets × {item.reps} reps · {item.rest_seconds}s rest</small></div>)}</div><button className="member-primary" onClick={() => setActive('My Workout')}>Open workout plan <ArrowRight size={15}/></button></> : <p>Your trainer has not assigned a plan yet.</p>}</section></div>
     </div>;
   };
