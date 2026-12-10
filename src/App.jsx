@@ -61,13 +61,14 @@ function App() {
   const host = window.location.hostname.toLowerCase();
   const panelTitle = host === 'rightweigh-1trainer.onrender.com' ? 'Trainer Portal' : host === 'rightweigh-1branchadmin.onrender.com' ? 'Branch Admin' : host === 'rightweigh-1superadmin.onrender.com' ? 'Super Admin' : path === '/member' || path.startsWith('/member/') || query.get('mode') === 'register' ? 'Member Space' : 'Find your pace';
   document.title = `Rightweigh · ${panelTitle}`;
+  if (path === '/member' || path.startsWith('/member/')) return <MemberPortal />;
   if (host === 'rightweigh-1trainer.onrender.com') return <TrainerPortal />;
   if (host === 'rightweigh-1branchadmin.onrender.com') return <BranchAdminPortal />;
   if (host === 'rightweigh-1superadmin.onrender.com') return <SuperAdminPortal />;
   if (path === '/super-admin' || path.startsWith('/super-admin/')) return <SuperAdminPortal />;
   if (path === '/admin' || path.startsWith('/admin/')) return <BranchAdminPortal />;
   if (path === '/trainer' || path.startsWith('/trainer/')) return <TrainerPortal />;
-  if (path === '/login' || path === '/member' || path.startsWith('/member/')) return <MemberPortal />;
+  if (path === '/login') return <MemberPortal />;
   // Keep registration on the root document so static hosts without SPA rewrites do not 404.
   if (query.get('mode') === 'register') return <MemberPortal />;
   const [menuOpen, setMenuOpen] = useState(false);

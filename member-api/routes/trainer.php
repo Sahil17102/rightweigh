@@ -42,6 +42,13 @@ Route::prefix('v1/trainer')->group(function () {
 
             return ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'branch_id' => $profile->branch_id, 'branch_name' => DB::table('branches')->where('id', $profile->branch_id)->value('name'), 'job_title' => $profile->job_title, 'specialization' => $profile->specialization, 'availability_status' => $profile->availability_status];
         });
+        Route::patch('/account', function (Request $request) use ($trainer) {
+            [$user] = $trainer($request);
+            $data = $request->validate(['current_password' => ['required', 'string', 'max:250'], 'new_password' => ['required', 'string', 'min:10', 'max:250', 'confirmed']]);
+            abort_unless(Hash::check($data['current_password'], $user->password), 422, 'The current password is incorrect.');
+            User::whereKey($user->id)->update(['password' => Hash::make($data['new_password']), 'updated_at' => now()]);
+            return ['message' => 'Password updated successfully.'];
+        });
         Route::post('/auth/logout', function (Request $request) use ($trainer) {
             $trainer($request);
             $request->user()->currentAccessToken()?->delete();
