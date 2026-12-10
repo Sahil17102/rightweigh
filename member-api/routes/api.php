@@ -236,7 +236,7 @@ Route::prefix('v1')->group(function () {
 
         Route::get('/member/exercises', function (Request $request) {
             abort_unless($request->user()->role === 'member', 403);
-            return DB::table('trainer_exercises')->where('is_published', true)->orderBy('muscle_group')->orderBy('name')->get(['id', 'name', 'muscle_group', 'equipment', 'difficulty', 'instructions']);
+            return DB::table('trainer_exercises')->where('is_published', true)->orderBy('muscle_group')->orderBy('name')->get(['id', 'name', 'muscle_group', 'equipment', 'difficulty', 'instructions', 'video_url']);
         });
 
         Route::get('/member/dashboard', function (Request $request) {
