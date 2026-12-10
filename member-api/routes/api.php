@@ -246,6 +246,11 @@ Route::prefix('v1')->group(function () {
                 'workout_sessions_this_week' => (int) DB::table('workout_sessions')->where('member_id', $member->id)->where('branch_id', $member->branch_id)->where('status', 'completed')->where('started_at', '>=', now()->startOfWeek())->count(),
                 'attendance_this_month' => (int) DB::table('attendance_records')->where('member_id', $member->id)->where('branch_id', $member->branch_id)->where('result', 'checked_in')->where('checked_in_at', '>=', now()->startOfMonth())->count(),
                 'recent_workouts' => DB::table('workout_sessions')->where('member_id', $member->id)->where('branch_id', $member->branch_id)->where('status', 'completed')->orderByDesc('ended_at')->limit(5)->get(['id', 'plan_name', 'started_at', 'ended_at']),
+                'latest_assessment' => (function () use ($member) {
+                    $assessment = DB::table('trainer_assessments as a')->join('users as t', 't.id', '=', 'a.trainer_id')->where('a.member_id', $member->id)->where('a.status', 'submitted')->orderByDesc('a.submitted_at')->select('a.answers', 'a.safety_note', 'a.submitted_at', 't.name as trainer_name')->first();
+                    if ($assessment) $assessment->answers = json_decode($assessment->answers, true) ?: [];
+                    return $assessment;
+                })(),
                 'active_workout_plan' => (function () use ($member) {
                     $plan = DB::table('trainer_workout_plans as p')->join('trainer_client_assignments as a', function ($join) {
                         $join->on('a.trainer_id', '=', 'p.trainer_id')->on('a.member_id', '=', 'p.member_id')->where('a.status', '=', 'active');
