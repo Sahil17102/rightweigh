@@ -286,8 +286,8 @@ Route::prefix('v1')->group(function () {
         Route::patch('/member/workouts/{session}', function (Request $request, int $session) {
             $member = $request->user();
             abort_unless($member->role === 'member' && $member->branch_id, 403);
-            $data = $request->validate(['performance_log' => ['required', 'array'], 'performance_log.*.exercise' => ['required', 'string', 'max:120'], 'performance_log.*.sets' => ['required', 'array'], 'performance_log.*.sets.*.reps' => ['required', 'integer', 'min:0', 'max:500'], 'performance_log.*.sets.*.load_kg' => ['nullable', 'numeric', 'min:0', 'max:1000']]);
-            $affected = DB::table('workout_sessions')->where('id', $session)->where('member_id', $member->id)->where('branch_id', $member->branch_id)->where('status', 'in_progress')->update(['performance_log' => json_encode($data['performance_log']), 'ended_at' => now(), 'status' => 'completed', 'updated_at' => now()]);
+            $data = $request->validate(['performance_log' => ['required', 'array'], 'performance_log.*.exercise' => ['required', 'string', 'max:120'], 'performance_log.*.sets' => ['required', 'array'], 'performance_log.*.sets.*.reps' => ['required', 'integer', 'min:0', 'max:500'], 'performance_log.*.sets.*.load_kg' => ['nullable', 'numeric', 'min:0', 'max:1000'], 'duration_seconds' => ['nullable', 'integer', 'min:1', 'max:86400']]);
+            $affected = DB::table('workout_sessions')->where('id', $session)->where('member_id', $member->id)->where('branch_id', $member->branch_id)->where('status', 'in_progress')->update(['performance_log' => json_encode($data['performance_log']), 'ended_at' => now(), 'duration_seconds' => $data['duration_seconds'] ?? null, 'status' => 'completed', 'updated_at' => now()]);
             abort_unless($affected, 404);
 
             return ['id' => $session, 'status' => 'completed', 'ended_at' => now()->toIso8601String()];
